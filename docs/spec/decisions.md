@@ -13,3 +13,7 @@ Part of `docs/spec/README.md`. Not yet approved; the open questions there stand 
 7. **Build number** `git rev-list --count HEAD` (set by `bin/testflight`), version 1.0, `ITSAppUsesNonExemptEncryption` false.
 8. **No analytics, no crash reporting** beyond TestFlight's.
 9. **URL scheme** `invoicing-ios`, with one route: `invoicing-ios://widget-access` (`widget-access.md`).
+
+## The Main Operator's answers
+
+- **2026-12-13, Scriptable widget** (Needs you entry ftft): retire `grekko.scriptable-widgets` `widgets/invoicing.js` once the Rechnungs-Widget shows live data on the iPhone (`README.md`, open question 2).

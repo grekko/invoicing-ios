@@ -51,7 +51,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
 ## Open questions, defaulted to the recommendation
 
 1. **App-Mitteilungen in v1?** Default: yes, both the overdue notice and the daily digest, next to their mails. Alternatives: only the overdue one; none in v1 (then contract items 4 and 5 drop out).
-2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and stops working at #1806's Service Auth switch unless it gets a service token of its own. Default: retire it once the Rechnungs-Widget shows live data, so one client holds the token (`rails-nas-app/reference/api.md`, rule 6).
+2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and stops working at #1806's Service Auth switch unless it gets a service token of its own. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data, so one client holds the token (`rails-nas-app/reference/api.md`, rule 6).
 3. **Native tab bar?** Default: no; the web nav stays (see the table above).
 4. **A tap on the widget** opens the app where it was, not a given page; in the "Zugang fehlt" state it opens Widget-Zugang (WA-1). Default: as written; a tap on one invoice row opening that invoice can follow.
 5. **iPad?** Default: iPhone only (`TARGETED_DEVICE_FAMILY 1`); the Brief names only the iPhone.
