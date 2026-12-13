@@ -17,3 +17,4 @@ Part of `docs/spec/README.md`. Not yet approved; the open questions there stand 
 ## The Main Operator's answers
 
 - **2026-12-13, Scriptable widget** (Needs you entry ftft): retire `grekko.scriptable-widgets` `widgets/invoicing.js` once the Rechnungs-Widget shows live data on the iPhone (`README.md`, open question 2).
+- **2026-12-13, App-Mitteilungen** (Needs you entry gs25): both in v1, the overdue notice and the daily reminder digest, sent next to their mails, which stay (`README.md`, open question 1).
