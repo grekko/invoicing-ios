@@ -51,11 +51,15 @@ struct WidgetAccessView: View {
 
     /// Stored or missing, with an icon as the second signal next to the word (AGENTS.md, Colour).
     private func row(_ title: String, stored: Bool) -> some View {
-        LabeledContent(title) {
+        HStack {
+            Text(title)
+            Spacer()
             Label(stored ? String(localized: "access.stored", defaultValue: "gespeichert")
                          : String(localized: "access.missing", defaultValue: "fehlt"),
                   systemImage: stored ? "checkmark.circle" : "minus.circle")
+                .foregroundStyle(.secondary)
         }
+        .accessibilityElement(children: .combine)
     }
 
     /// WA-2 to WA-4: one or three lines are written (update, else add), then the clipboard is emptied and the widget

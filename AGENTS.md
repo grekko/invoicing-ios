@@ -8,7 +8,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/simulator-checks.md`, `bin/` (helpers), `Packages/InvoicingKit`, `App/`, `Widget/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
+`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/simulator-checks.md`, `bin/` (helpers), `Packages/InvoicingKit`, `App/`, `RechnungsWidget/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
 
 - A Markdown file over about 50 KB comes back cut short from a plain Read: split it at its headings into parts that lie flat beside it, the core listing its parts at the end (a spec: the file table in `docs/spec/README.md`). `bin/md-size` refuses one on every commit; a finished file that is only grepped can be exempted in `bin/md-size-exempt.txt`.
 - `Invoicing.xcodeproj` is git-ignored and generated from `project.yml`. `bin/git-hooks/` regenerates it after every merge, commit and checkout (setup: the header of `bin/git-hooks/xcodegen`). Without the hooks, run `xcodegen generate` yourself.

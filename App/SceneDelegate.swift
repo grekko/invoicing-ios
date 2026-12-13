@@ -11,8 +11,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Self.configureHotwire()
         let window = UIWindow(windowScene: windowScene)
         self.window = window
-        AppRouter.shared.attach(window)
+        // Visible before anything routes: a visit routed while the window is hidden never starts (rails-hotwire-native ios.md).
         window.makeKeyAndVisible()
+        AppRouter.shared.attach(window)
         // A cold launch from the widget's "Zugang fehlt" or the quick action (spec WA-1).
         openLinks(connectionOptions.urlContexts)
         if connectionOptions.shortcutItem?.type == Self.widgetAccessShortcut { AppRouter.shared.showWidgetAccess() }
