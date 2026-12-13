@@ -1,0 +1,15 @@
+# Specification decisions: Rechnungen-App v1
+
+Part of `docs/spec/README.md`. Not yet approved; the open questions there stand at their recommendations until the Main Operator approves the spec.
+
+## Decisions
+
+1. **Hotwire Native iOS** pinned exactly through SPM (1.3.1, the version the `rails-hotwire-native` Blueprint was checked against).
+2. **Targets:** the app `de.grekko.invoicing-ios` (display name awaiting approval, `README.md`), iPhone only, iOS 26; one WidgetKit extension `de.grekko.invoicing-ios.RechnungsWidget` (`widget.md`). Both sign with the `keychain-access-groups` entitlement of `widget-access.md`.
+3. **`Packages/InvoicingKit`** holds everything without UIKit, WebKit, WidgetKit or ActivityKit: `LinkPolicy`, `NativeAPI` answer classification, the `CF_Authorization` expiry, `DeviceRegistration`, `PushTarget` and the held target, `WidgetAPI`, `WidgetSummary` and its formatting, `WidgetAccess.parse` and the Keychain queries. `swift test` runs it on macOS.
+4. **Cookies for native requests** come from `WKWebsiteDataStore.default().httpCookieStore` (G-HAUTH-5).
+5. **Environment:** Debug registers `sandbox`, Release `production` (`aps-environment` per configuration).
+6. **Debug only:** base URL from `defaults write de.grekko.invoicing-ios baseURL …`; the widget's from the `INVOICING_BASE_URL` build setting; `bin/stub-server` (Python stdlib) plays invoicing.grekko.de with Turbo pages, Access, Basic Auth, `/native/*`, a PDF and `/api/v1/widget`; pushes through `xcrun simctl push` from `payloads/`.
+7. **Build number** `git rev-list --count HEAD` (set by `bin/testflight`), version 1.0, `ITSAppUsesNonExemptEncryption` false.
+8. **No analytics, no crash reporting** beyond TestFlight's.
+9. **URL scheme** `invoicing-ios`, with one route: `invoicing-ios://widget-access` (`widget-access.md`).

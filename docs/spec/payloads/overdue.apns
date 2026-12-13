@@ -1,0 +1,10 @@
+{
+  "Simulator Target Bundle": "de.grekko.invoicing-ios",
+  "aps": {
+    "alert": { "title": "Rechnung überfällig", "body": "RE-202611-03 · Acme GmbH · 1.100,00 €, fällig seit 04.12.2026" },
+    "sound": "default",
+    "thread-id": "invoicing",
+    "interruption-level": "active"
+  },
+  "path": "/invoices/45"
+}

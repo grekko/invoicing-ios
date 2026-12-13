@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-13T17:04:00+01:00",
+  "year": 2026,
+  "open": { "count": 5, "net": "9450.00", "gross": "11245.50" },
+  "overdue": { "count": 2, "net": "2605.04", "gross": "3100.00", "max_days_overdue": 34 },
+  "drafts": { "count": 3, "net": "4200.00", "gross": "4998.00" },
+  "paid_ytd": { "count": 20, "net": "84000.00", "gross": "99960.00" },
+  "months": [],
+  "paid_months": [],
+  "invoices": [
+    { "id": 42, "number": "RE-202611-01", "customer": "Beispiel Software GmbH & Co. KG", "net": "1680.67", "gross": "2000.00", "issue_date": "2026-11-01", "due_date": "2026-11-09", "days_overdue": 34, "overdue": true },
+    { "id": 45, "number": "RE-202611-03", "customer": "Acme GmbH", "net": "924.37", "gross": "1100.00", "issue_date": "2026-11-20", "due_date": "2026-12-04", "days_overdue": 9, "overdue": true },
+    { "id": 51, "number": "RE-202612-01", "customer": "Muster AG", "net": "4201.68", "gross": "5000.00", "issue_date": "2026-12-01", "due_date": "2026-12-15", "days_overdue": 0, "overdue": false },
+    { "id": 52, "number": "RE-202612-02", "customer": "Erika Mustermann", "net": "1000.00", "gross": "1190.00", "issue_date": "2026-12-01", "due_date": "2026-12-15", "days_overdue": 0, "overdue": false },
+    { "id": 53, "number": "RE-202612-03", "customer": "Acme GmbH", "net": "1643.28", "gross": "1955.50", "issue_date": "2026-12-08", "due_date": "2026-12-22", "days_overdue": 0, "overdue": false }
+  ]
+}
