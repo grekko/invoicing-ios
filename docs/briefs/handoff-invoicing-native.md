@@ -1,7 +1,7 @@
 Invoicing: server side for the Rechnungen-App (iPhone, Hotwire Native): native test, path configuration, /native/devices, App-Mitteilungen from the NAS, widget tokens in docs/api.md
 
 ## Why
-On 2026-12-13 the Main Operator asked for an iOS companion app for Invoicing (repo `grekko/invoicing-ios`, Project "Invoicing iOS", Blueprint `rails-companion-ios`). It shows Invoicing's web UI through Hotwire Native and adds the Rechnungs-Widget and App-Mitteilungen. The Main Operator approved its Specification on <date>; the contract below is its section "Contract with Invoicing" (`~/scm/invoicing-ios/docs/spec/README.md`). The app is built in parallel against `bin/stub-server`.
+On 2026-12-13 the Main Operator asked for an iOS companion app for Invoicing (repo `grekko/invoicing-ios`, Project "Invoicing iOS", Blueprint `rails-companion-ios`). It shows Invoicing's web UI through Hotwire Native and adds the Rechnungs-Widget and App-Mitteilungen. The Main Operator approved its Specification on 2026-12-13; the contract below is its section "Contract with Invoicing" (`~/scm/invoicing-ios/docs/spec/README.md`). The app is built in parallel against `bin/stub-server`.
 
 ## Agreed with the Main Operator (do not reopen)
 - App-Mitteilungen in v1: the overdue notice and the daily reminder digest, each sent next to its mail, which stays (Needs you entry gs25, 2026-12-13).

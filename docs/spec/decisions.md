@@ -1,6 +1,6 @@
 # Specification decisions: Rechnungen-App v1
 
-Part of `docs/spec/README.md`. Not yet approved; the open questions there stand at their recommendations until the Main Operator approves the spec.
+Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Operator as written, open questions at their defaults (Needs you entry ilpu), with the copy under "Copy awaiting approval".
 
 ## Decisions
 
