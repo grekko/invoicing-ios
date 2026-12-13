@@ -12,22 +12,20 @@
 # Each build's text is every Mach-O in its .app (the App, extensions, dylibs) plus every compiled .strings file.
 # Swift keeps a literal of up to 15 UTF-8 bytes inside the instructions at -O (G-REL-2): a text word should be 16 bytes
 # or more, like the sentinel line the Debug hooks log; check short names as symbol or import.
+# No `import UserDefaults` line: HotwireNative reads UserDefaults in Release.
 
-# Positive controls: replace each with a word the Release App really holds.
-present text <a Release UI text of 16 bytes or more>
-present symbol <a Release type or function name>
-present import s8StoreKit
-present linked StoreKit.framework
+# Positive controls: words the Release App really holds.
+present text native/path_configuration/ios.json
+present symbol LinkPolicyRouteHandler
+present import QLPreviewController
+present linked QuickLook.framework
 
 # The Debug hooks (App/Debug/)
-debug-only <the sentinel log line the Debug hooks write>
-symbol <a Debug-only type>
+debug-only Debug hooks active: baseURL and debug-open
+debug-only de.grekko.invoicing-ios.debug-open
+symbol DebugOpen
 
-# The StoreKit test harness
-debug-only SKTestSession
-linked StoreKitTest
-import SKTestSession
+# The widget's Debug-only InvoicingBaseURL read (RechnungsWidget/RechnungsWidget.swift) has no line: its only word,
+# "InvoicingBaseURL", is also the key in the Release Info.plist, and the branch holds no symbol of its own.
 
-# Launch arguments are read through UserDefaults only in Debug: drop this line if Release reads UserDefaults too, or
-# any framework or extension in the .app does.
-import UserDefaults
+no-storekit no in-app purchases

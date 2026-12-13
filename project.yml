@@ -1,0 +1,141 @@
+name: Invoicing
+options:
+  bundleIdPrefix: de.grekko
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  HotwireNative:
+    url: https://github.com/hotwired/hotwire-native-ios
+    exactVersion: 1.3.1
+  InvoicingKit:
+    path: Packages/InvoicingKit
+settings:
+  base:
+    DEVELOPMENT_TEAM: G42DG8HWAK
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    DEVELOPMENT_LANGUAGE: de
+    TARGETED_DEVICE_FAMILY: "1"  # iPhone only (spec README, open question 5)
+targets:
+  Invoicing:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    dependencies:
+      - package: HotwireNative
+      - package: InvoicingKit
+      - target: RechnungsWidget
+    entitlements:
+      path: App/Invoicing.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
+        # The widget's tokens, shared with the extension (spec widget-access.md, decision 1).
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)de.grekko.invoicing-ios.shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Rechnungen
+        CFBundleDevelopmentRegion: de
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        KeychainAccessGroup: $(AppIdentifierPrefix)de.grekko.invoicing-ios.shared
+        # invoicing-ios://widget-access opens Widget-Zugang (spec WA-1, decision 9).
+        CFBundleURLTypes:
+          - CFBundleURLName: de.grekko.invoicing-ios
+            CFBundleURLSchemes: [invoicing-ios]
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: widget-access
+            UIApplicationShortcutItemTitle: Widget-Zugang
+            UIApplicationShortcutItemIconSymbolName: key
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.grekko.invoicing-ios
+        PRODUCT_NAME: Invoicing
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          APS_ENVIRONMENT: production
+          # The Debug test hooks never reach a TestFlight build.
+          EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: Invoicing iOS App Store
+  RechnungsWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RechnungsWidget
+      - path: Shared
+    dependencies:
+      - package: InvoicingKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: RechnungsWidget/RechnungsWidget.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)de.grekko.invoicing-ios.shared
+    info:
+      path: RechnungsWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Rechnungen
+        CFBundleDevelopmentRegion: de
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        KeychainAccessGroup: $(AppIdentifierPrefix)de.grekko.invoicing-ios.shared
+        # Read by Debug builds only (WidgetProvider.api); Release always asks invoicing.grekko.de.
+        InvoicingBaseURL: $(INVOICING_BASE_URL)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.grekko.invoicing-ios.RechnungsWidget
+        PRODUCT_NAME: RechnungsWidget
+        SKIP_INSTALL: YES
+        # Override for the simulator: xcodebuild … INVOICING_BASE_URL=http://localhost:<port> (never 127.0.0.1: that is
+        # bin/stub-server's fake Access).
+        INVOICING_BASE_URL: https://invoicing.grekko.de
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: Invoicing iOS RechnungsWidget App Store
+schemes:
+  Invoicing:
+    build:
+      targets:
+        Invoicing: all
+    run:
+      config: Debug
+    archive:
+      config: Release
