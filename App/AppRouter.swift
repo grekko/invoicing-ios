@@ -4,7 +4,8 @@ import SafariServices
 import SwiftUI
 import UIKit
 
-/// Owns the window's root: one Hotwire Navigator, or the Access login before it (spec anmeldung-and-browse.md).
+/// Owns the window's root: the tab bar of Hotwire Navigators, or the Access login before it (spec anmeldung-and-browse.md,
+/// native-tabs.md).
 /// Answers Invoicing's Basic Auth challenge with the native sheet, opens PDFs natively, holds an App-Mitteilung's target
 /// until a page has loaded signed in (spec AM-3) or the Basic sheet is answered, and shows Widget-Zugang.
 @MainActor
@@ -12,7 +13,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     static let shared = AppRouter()
 
     private var window: UIWindow?
-    private var navigator: Navigator?
+    private var tabBar: TabBarController?
     private var held = HeldTarget()
     private var submitting: Visitable?
     private var lastUser = ""
@@ -25,12 +26,14 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         start(at: AppConfig.base)
     }
 
-    /// A fresh Navigator: at launch and after the Access login.
+    /// A fresh tab bar on the Dashboard: at launch and after the Access login (NT-7), then `url` in its tab unless that
+    /// is the Dashboard's own start.
     private func start(at url: URL) {
-        let navigator = Navigator(configuration: .init(name: "main", startLocation: url), delegate: self)
-        self.navigator = navigator
-        window?.rootViewController = navigator.rootViewController
-        navigator.start()
+        let tabBar = TabBarController(navigatorDelegate: self)
+        self.tabBar = tabBar
+        window?.rootViewController = tabBar
+        tabBar.load()
+        if url.path() != "/" || url.query() != nil { tabBar.show(url) }
     }
 
     /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login or the
@@ -38,23 +41,28 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     func open(_ target: PushTarget) {
         let url = target.url(base: AppConfig.base)
         held.hold(url)  // the newest target, until its page has loaded: an older one never opens over it
-        guard navigator != nil, basicWaiting.isEmpty else {
+        guard tabBar != nil, basicWaiting.isEmpty else {
             log.info("App-Mitteilung held: \(url.path(), privacy: .public)")
             return
         }
         log.info("App-Mitteilung opens \(url.path(), privacy: .public)")
         held.routed()
-        route(url)
+        closePresented { $0.show(url) }
     }
 
-    /// Closes what is presented over the page (a preview, Safari, Widget-Zugang), then visits `url`.
+    /// A page a redirect or a file answer names: visited in the tab on screen, over what it shows.
     func route(_ url: URL) {
-        guard let navigator else { return }
+        closePresented { $0.activeNavigator.route(url) }
+    }
+
+    /// Closes what is presented over the page (a preview, Safari, Widget-Zugang), then does `then` with the tab bar.
+    private func closePresented(then: @escaping (TabBarController) -> Void) {
+        guard let tabBar else { return }
         FilePreview.clear()
-        if navigator.rootViewController.presentedViewController != nil {
-            navigator.rootViewController.dismiss(animated: false) { navigator.route(url) }
+        if tabBar.presentedViewController != nil {
+            tabBar.dismiss(animated: false) { then(tabBar) }
         } else {
-            navigator.route(url)
+            then(tabBar)
         }
     }
 
@@ -62,14 +70,14 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// login) or the Basic challenge (the native sheet) (spec DF-3).
     func reloadForLogin() {
         log.info("login answer: reloading the page as a cold boot")
-        navigator?.reload()
+        tabBar?.activeNavigator.reload()
     }
 
     /// The Access login took over (first launch, or the Access session expired).
     func showLogin(_ url: URL) {
         guard !(window?.rootViewController is AccessLoginViewController) else { return }
         FilePreview.clear()
-        navigator = nil
+        tabBar = nil
         basicWaiting.forEach { $0(.cancelAuthenticationChallenge, nil) }
         basicWaiting = []
         window?.rootViewController = AccessLoginViewController(url: url) { [weak self] landed in
@@ -110,7 +118,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A page rendered, `landed` as the web view ended up. Only this proves the sign-in (spec AB-9): a visit that
     /// failed (500, no network) also reaches `requestDidFinish`.
     func pageRendered(landed: URL) {
-        guard navigator != nil, AppConfig.destination(of: landed) == .app else { return }
+        guard tabBar != nil, AppConfig.destination(of: landed) == .app else { return }
         // The first load of the server's path configuration ran before any login, so it got a redirect; the cookies
         // are in place now (spec path-configuration.md).
         if !pathConfigurationReloaded {
@@ -130,10 +138,18 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     /// Every page is a `PageViewController` (`Hotwire.config.defaultViewController`); Hotwire pushes links and
     /// replaces the page for a redirect back to it (spec AB-6).
-    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult { .accept }
+    /// A link to a tab's root page switches to that tab and shows it there (NT-3); every other link is a push in the
+    /// tab it was tapped in (NT-2).
+    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        guard let tabBar, !tabBar.isReplacingRoot,
+              let area = TabArea.switchTarget(path: proposal.url.path(), stackEmpty: navigator.rootViewController.viewControllers.isEmpty)
+        else { return .accept }
+        tabBar.showRoot(proposal.url, in: area)
+        return .reject
+    }
 
     func requestDidFinish(at url: URL) {
-        guard navigator != nil, AppConfig.destination(of: url) == .app,
+        guard tabBar != nil, AppConfig.destination(of: url) == .app,
               let target = held.pageLoaded(url, sheetUp: !basicWaiting.isEmpty) else { return }
         route(target)
     }
@@ -165,7 +181,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     /// Turbo's progress bar is the browser adapter's; under Hotwire Native a slow submit would show nothing (AB-6).
     func formSubmissionDidStart(to url: URL) {
-        submitting = navigator?.activeNavigationController.topViewController as? Visitable
+        submitting = tabBar?.activeNavigator.activeNavigationController.topViewController as? Visitable
         submitting?.showVisitableActivityIndicator()
     }
 

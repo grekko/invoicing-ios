@@ -9,7 +9,8 @@
   has no PDF and redirects back with Invoicing's flash), its edit form `/invoices/<id>/edit` (saves with a redirect and
   a flash, after SUBMIT_DELAY seconds, default 1), Einstellungen `/settings`, a mite link to another host, a "Kaputt"
   link to `/kaputt` (500 on every other request, healed by "Erneut versuchen"), and the /native/* endpoints of the
-  contract (204, 415 without JSON). PAGE_DELAY (seconds, default 0) slows every page and file.
+  contract (204, 415 without JSON). With STUB_HIDE_NAV=1 it hides the web nav for an app whose user agent has
+  `native-tabs/` (the Rails half of docs/briefs/handoff-invoicing-native-tabs.md). PAGE_DELAY (seconds, default 0) slows every page and file.
 - Behind Access, HTTP Basic Auth (user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD) as in Invoicing's
   ApplicationController: a success sets the `invoicing_auth` cookie, which then replaces the header.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
@@ -23,7 +24,7 @@
 Every request is logged, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
-import base64, glob, json, os, secrets, sys, time
+import base64, glob, json, os, secrets, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -38,6 +39,7 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
     + sorted(glob.glob(os.path.expanduser(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 tokens, auth_cookies, flash = set(), set(), []
+request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
 INVOICES = {42: ("RE-202611-01", "Beispiel Software GmbH & Co. KG", "2.000,00 €", "überfällig seit 34 Tagen"),
             45: ("RE-202611-03", "Acme GmbH", "1.100,00 €", "überfällig seit 9 Tagen"),
@@ -72,9 +74,10 @@ def page(title, body, turbo=True):
     notices = "".join(f'<div role="alert">{n}</div>' for n in flash)
     flash.clear()
     script = '<script type="module" src="/turbo.min.js"></script>' if turbo else ""
+    native_tabs = os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "")
     nav = ('<nav class="app-nav"><strong><a href="/">Rechnungssystem</a></strong> '
            '<a href="/">Dashboard</a> · <a href="/customers">Kunden</a> · <a href="/invoices">Rechnungen</a> · '
-           '<a href="/settings">Einstellungen</a></nav>') if turbo else ""
+           '<a href="/settings">Einstellungen</a></nav>') if turbo and not native_tabs else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
@@ -136,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, open(WIDGET_PAYLOAD, "rb").read(), "application/json; charset=utf-8")
 
     def do_GET(self):
+        request.agent = self.headers.get("User-Agent", "")
         url = urlparse(self.path)
         query = parse_qs(url.query)
         if self.headers.get("Host", "").startswith("127.0.0.1"):  # Cloudflare Access
@@ -163,15 +167,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json", headers)
         if url.path == "/":
             body = ('<h2>Offen 11.245,50 €</h2><p>Überfällig: 2 · 3.100,00 €</p>'
-                    '<p><a href="/invoices/42">RE-202611-01</a> · <a href="/invoices/45">RE-202611-03</a></p>'
+                    '<p><a href="/invoices/42">RE-202611-01</a> · <a href="/invoices/45">RE-202611-03</a> · '
+                    '<a href="/invoices?year=2026">Alle 2026</a> · <a href="/customers/1">Acme GmbH</a></p>'
                     '<p><a href="https://grekko.mite.de/">mite</a> · <a href="mailto:buchhaltung@example.com">E-Mail</a></p>'
                     '<p><a href="/kaputt">Kaputt</a> (500)</p>' + "<p>Zeile</p>" * 30)
             return self.send(200, page("Dashboard", body).encode(), headers=headers)
         if url.path == "/invoices":
             rows = "".join(f'<li><a href="/invoices/{i}">{n}</a> {c} {a} ({s})</li>' for i, (n, c, a, s) in INVOICES.items())
-            return self.send(200, page("Rechnungen", f"<ul>{rows}</ul>").encode(), headers=headers)
+            year = parse_qs(url.query).get("year", [""])[0]
+            return self.send(200, page("Rechnungen", f"<p>Jahr: {year or 'alle'}</p><ul>{rows}</ul>").encode(), headers=headers)
         if url.path == "/customers":
-            return self.send(200, page("Kunden", "<ul><li>Acme GmbH</li><li>Muster AG</li></ul>").encode(), headers=headers)
+            return self.send(200, page("Kunden", '<ul><li><a href="/customers/1">Acme GmbH</a></li><li>Muster AG</li></ul>').encode(), headers=headers)
+        if url.path == "/customers/1":
+            return self.send(200, page("Kunde Acme GmbH", '<p><a href="/invoices/45">RE-202611-03</a> · '
+                                       '<a href="/customers">← Alle Kunden</a></p>' + "<p>Zeile</p>" * 30).encode(), headers=headers)
         if url.path == "/settings":
             return self.send(200, page("Einstellungen", "<p>Stammdaten</p>").encode(), headers=headers)
         parts = url.path.strip("/").split("/")
@@ -180,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
             number, customer, amount, state = INVOICES[id]
             if len(parts) == 2:
                 body = (f"<p>{customer} · {amount} · {state}</p>"
-                        f'<p><a href="/invoices/{id}/pdf" target="_blank" rel="noopener">PDF öffnen</a> · '
+                        '<p><a href="/invoices?year=2026">← Alle Rechnungen</a></p>'                        f'<p><a href="/invoices/{id}/pdf" target="_blank" rel="noopener">PDF öffnen</a> · '
                         f'<a href="/invoices/{id}/mite_export" target="_blank" rel="noopener">Zeiterfassung</a> · '
                         f'<a href="/invoices/{id}/edit">Bearbeiten</a></p>')
                 return self.send(200, page(f"Rechnung {number}", body).encode(), headers=headers)

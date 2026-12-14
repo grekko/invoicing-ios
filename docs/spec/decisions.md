@@ -16,5 +16,6 @@ Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Ope
 
 ## The Main Operator's answers
 
+- **2026-12-14, native tab bar**: "build native tabs from the main navigation": Dashboard, Kunden, Rechnungen, Einstellungen (`native-tabs.md`, ADR 0002). Reverses open question 3's default.
 - **2026-12-13, Scriptable widget**: retire `grekko.scriptable-widgets` `widgets/invoicing.js` once the Rechnungs-Widget shows live data on the iPhone (`README.md`, open question 2).
 - **2026-12-13, App-Mitteilungen**: both in v1, the overdue notice and the daily reminder digest, sent next to their mails, which stay (`README.md`, open question 1).
