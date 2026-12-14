@@ -86,11 +86,11 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
 | `widget.access.hint` | Tippen › Widget-Zugang | widget (RW-4) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
-| `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Die Werte bleiben nur im Schlüsselbund dieses iPhones. | Widget-Zugang |
+| `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |
 | `access.stored` | gespeichert | status row value |
 | `access.missing` | fehlt | status row value |
 | `access.saved` | Gespeichert. | after a paste (WA-2) |
-| `access.invalid` | Die Zwischenablage enthält keinen Zugang (eine Zeile). | after a paste (WA-3; "(eine Zeile)" from 2026-12-14, replaces "(1 oder 3 Zeilen)") |
+| `access.invalid` | Die Zwischenablage enthält keinen Zugang (eine Zeile). | after a paste (WA-3; "(eine Zeile)" approved 2026-12-14, replaces "(1 oder 3 Zeilen)") |
 | `access.failed` | Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen. | a Keychain write failed; the clipboard is kept (approved 2026-12-14) |
 | `access.done` | Fertig | Widget-Zugang |

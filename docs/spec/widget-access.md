@@ -8,7 +8,7 @@ The first build of `rails-companion-ios/reference/native-api.md`, "The widget pa
 
 1. **Shared Keychain:** the app and the widget extension both carry `keychain-access-groups: [$(AppIdentifierPrefix)de.grekko.invoicing-ios.shared]`. One generic-password item, service `de.grekko.invoicing-ios.widget`, account `api-token`, written with that access group and `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
 2. **Reached three ways:** a tap on the widget in its "Zugang fehlt" state (`invoicing-ios://widget-access`, RW-4), the Home Screen quick action `access.title` (long press on the app icon), and the URL in Debug (`xcrun simctl openurl`). No button in the web UI.
-3. **Values never show:** the screen shows only whether each item is stored, never a value, and has no field to type into.
+3. **Values never show:** the screen shows only whether the item is stored, never a value, and has no field to type into.
 4. **First-build check:** `security cms -D -i <profile>.mobileprovision | plutil -extract Entitlements.keychain-access-groups json -o - -` lists `G42DG8HWAK.*` for both App Store profiles; the result goes into an ADR.
 
 ## The Main Operator's steps (native-api.md, "Putting the token on the iPhone")
