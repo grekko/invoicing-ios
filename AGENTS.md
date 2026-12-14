@@ -55,4 +55,4 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 ### Git
 
 - Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass. It can run past the Bash tool's 600 s limit: run it with `run_in_background`.
-- Workers commit on their worktree branch and push it with `/Users/gregoryigelmund/scm/grekko.command-center/bin/cc push-branch`; they open no pull request. The Orchestrator reviews and merges it into `main` with `/Users/gregoryigelmund/scm/grekko.command-center/bin/cc merge`, then runs the deploy.
+- Workers commit on their worktree branch; they don't push it (no `cc push-branch`) and open no pull request. The Orchestrator reviews and merges it into `main` with `/Users/gregoryigelmund/scm/grekko.command-center/bin/cc merge`, which pushes `main`, then runs the deploy.
