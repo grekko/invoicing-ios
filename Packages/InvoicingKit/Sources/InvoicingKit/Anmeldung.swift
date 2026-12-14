@@ -8,9 +8,6 @@ public enum Anmeldung {
         method == NSURLAuthenticationMethodHTTPBasic && host == base.host()
     }
 
-    /// A Turbo visit (a fetch, no challenge) that got 401 needs the sheet, then a reload as a cold boot.
-    public static func needsBasicLogin(statusCode: Int) -> Bool { statusCode == 401 }
-
     /// The `exp` of a JWT such as `CF_Authorization`: the end of the Access session.
     public static func jwtExpiry(_ token: String) -> Date? {
         let parts = token.split(separator: ".", omittingEmptySubsequences: false)

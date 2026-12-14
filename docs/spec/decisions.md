@@ -1,6 +1,6 @@
 # Specification decisions: Rechnungen-App v1
 
-Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Operator as written, open questions at their defaults (Needs you entry ilpu), with the copy under "Copy awaiting approval".
+Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Operator as written, open questions at their defaults, with the copy under "Copy" (then titled "Copy awaiting approval").
 
 ## Decisions
 
@@ -16,5 +16,5 @@ Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Ope
 
 ## The Main Operator's answers
 
-- **2026-12-13, Scriptable widget** (Needs you entry ftft): retire `grekko.scriptable-widgets` `widgets/invoicing.js` once the Rechnungs-Widget shows live data on the iPhone (`README.md`, open question 2).
-- **2026-12-13, App-Mitteilungen** (Needs you entry gs25): both in v1, the overdue notice and the daily reminder digest, sent next to their mails, which stay (`README.md`, open question 1).
+- **2026-12-13, Scriptable widget**: retire `grekko.scriptable-widgets` `widgets/invoicing.js` once the Rechnungs-Widget shows live data on the iPhone (`README.md`, open question 2).
+- **2026-12-13, App-Mitteilungen**: both in v1, the overdue notice and the daily reminder digest, sent next to their mails, which stay (`README.md`, open question 1).

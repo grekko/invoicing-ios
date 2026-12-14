@@ -181,9 +181,76 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(held.url == nil)
     }
 
+    @Test func heldTargetRedirectedStillOpensOnce() {  // AM-3: the routed target lands elsewhere (a redirect)
+        var held = HeldTarget()
+        let target = URL(string: "https://invoicing.grekko.de/invoices/999")!
+        let landed = URL(string: "https://invoicing.grekko.de/invoices")!
+        held.hold(target)
+        held.routed()
+        do { let r = held.pageLoaded(landed, sheetUp: false); #expect(r == nil) }
+        #expect(held.url == nil)
+        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == nil) }
+    }
+
     @Test func widgetAccessLink() {  // WA-1
         #expect(AppLink.isWidgetAccess(URL(string: "invoicing-ios://widget-access")!))
         #expect(!AppLink.isWidgetAccess(URL(string: "invoicing-ios://other")!))
         #expect(!AppLink.isWidgetAccess(URL(string: "https://widget-access")!))
+    }
+}
+
+@Suite struct PreviewFileStoreTests {  // DF-4
+    let fm = FileManager.default
+
+    func scratch() throws -> (PreviewFileStore, URL) {
+        let dir = fm.temporaryDirectory.appending(path: "PreviewFileStoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        return (PreviewFileStore(root: dir.appending(path: "FilePreview", directoryHint: .isDirectory)), dir)
+    }
+
+    func download(in dir: URL) throws -> URL {
+        let file = dir.appending(path: "download-\(UUID().uuidString)")
+        try Data("%PDF".utf8).write(to: file)
+        return file
+    }
+
+    @Test func stageMovesIntoAFreshSubfolder() throws {
+        let (store, dir) = try scratch()
+        defer { try? fm.removeItem(at: dir) }
+        let first = try store.stage(downloaded: try download(in: dir), name: "RE-1.pdf")
+        let second = try store.stage(downloaded: try download(in: dir), name: "RE-1.pdf")
+        #expect(first.lastPathComponent == "RE-1.pdf")
+        #expect(first.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL == store.root.standardizedFileURL)
+        #expect(first.deletingLastPathComponent() != second.deletingLastPathComponent())
+        #expect(fm.fileExists(atPath: first.path) && fm.fileExists(atPath: second.path))
+    }
+
+    @Test func failedStageLeavesNothing() throws {
+        let (store, dir) = try scratch()
+        defer { try? fm.removeItem(at: dir) }
+        let downloaded = try download(in: dir)
+        #expect(throws: (any Error).self) { try store.stage(downloaded: downloaded, name: "a/b/c.pdf") }  // no such folder
+        #expect(!fm.fileExists(atPath: downloaded.path))
+        #expect(((try? fm.contentsOfDirectory(atPath: store.root.path)) ?? []).isEmpty)
+    }
+
+    @Test func removeDropsTheStagedFolderOnlyUnderRoot() throws {
+        let (store, dir) = try scratch()
+        defer { try? fm.removeItem(at: dir) }
+        let staged = try store.stage(downloaded: try download(in: dir), name: "RE-1.pdf")
+        store.remove(staged)
+        #expect(!fm.fileExists(atPath: staged.deletingLastPathComponent().path))
+        store.remove(staged)  // idempotent
+        let outside = try download(in: dir)
+        store.remove(outside)  // its folder is not under root: left alone
+        #expect(fm.fileExists(atPath: outside.path))
+    }
+
+    @Test func cleanAllWipesRoot() throws {
+        let (store, dir) = try scratch()
+        defer { try? fm.removeItem(at: dir) }
+        _ = try store.stage(downloaded: try download(in: dir), name: "RE-1.pdf")
+        store.cleanAll()
+        #expect(!fm.fileExists(atPath: store.root.path))
     }
 }

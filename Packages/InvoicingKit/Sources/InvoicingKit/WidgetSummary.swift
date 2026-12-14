@@ -14,15 +14,12 @@ public struct WidgetSummary: Decodable, Equatable, Sendable {
     public struct Totals: Decodable, Equatable, Sendable {
         public let count: Int
         public let gross: String
-        public let maxDaysOverdue: Int?
     }
 
     public struct Invoice: Decodable, Equatable, Sendable {
         public let id: Int
-        public let number: String?
         public let customer: String
         public let gross: String
-        public let dueDate: String?
         public let daysOverdue: Int
         public let overdue: Bool
     }

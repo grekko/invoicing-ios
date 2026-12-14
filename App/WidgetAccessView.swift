@@ -10,7 +10,7 @@ struct WidgetAccessView: View {
     @State private var tokens = Keychain.shared.tokens()
     @State private var result: Result?
 
-    enum Result { case saved, invalid }
+    enum Result { case saved, invalid, failed }
 
     var body: some View {
         NavigationStack {
@@ -32,6 +32,10 @@ struct WidgetAccessView: View {
                         Label(String(localized: "access.saved", defaultValue: "Gespeichert."), systemImage: "checkmark.circle")
                     case .invalid:
                         Label(String(localized: "access.invalid", defaultValue: "Die Zwischenablage enthält keinen Zugang (1 oder 3 Zeilen)."),
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    case .failed:
+                        Label(String(localized: "access.failed", defaultValue: "Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen."),
                               systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                     case nil:
@@ -69,14 +73,23 @@ struct WidgetAccessView: View {
             result = .invalid
             return
         }
-        for (account, value) in WidgetAccess.items(paste) {
+        let items = WidgetAccess.items(paste)
+        var failed = false
+        for (account, value) in items {
             let status = Keychain.shared.write(account, value)
-            if status != errSecSuccess { log.error("Keychain write \(account.rawValue, privacy: .public): \(status)") }
+            if status != errSecSuccess {
+                failed = true
+                log.error("Keychain write \(account.rawValue, privacy: .public): \(status)")
+            }
+        }
+        tokens = Keychain.shared.tokens()
+        WidgetCenter.shared.reloadAllTimelines()
+        guard !failed else {
+            result = .failed  // the clipboard keeps the values, so a second try needs no new copy
+            return
         }
         UIPasteboard.general.items = []
-        WidgetCenter.shared.reloadAllTimelines()
-        tokens = Keychain.shared.tokens()
         result = .saved
-        log.info("Widget-Zugang saved (\(WidgetAccess.items(paste).count) items)")
+        log.info("Widget-Zugang saved (\(items.count) items)")
     }
 }

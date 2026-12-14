@@ -16,7 +16,7 @@
   its form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets CF_Authorization as a session
   cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET /api/v1/widget plays the widget endpoint outside Basic Auth: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
-  serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json), else a bare 401. With
+  serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
   STUB_SERVICE_TOKEN=1 it plays the Service Auth policy too: without `CF-Access-Client-Id: stub-id` and
   `CF-Access-Client-Secret: stub-secret` it answers 403 first.
 - GET /__logout drops every Access token, GET /__basic_logout every invoicing_auth cookie.

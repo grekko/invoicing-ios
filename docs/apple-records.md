@@ -22,4 +22,4 @@ The team already has two APNs keys (both Team Scoped, Sandbox & Production):
 - `2KDWVWC8JA` Depot iOS APNs
 - `379F5C574M` Command Center APNs
 
-No APNs key was created and no `.p8` was downloaded. Decision (Proposal #1830): Invoicing reuses Depot's key `2KDWVWC8JA`.
+No APNs key was created and no `.p8` was downloaded. Decision (2026-12-14): Invoicing reuses Depot's key `2KDWVWC8JA`.

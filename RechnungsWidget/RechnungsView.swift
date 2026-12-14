@@ -51,7 +51,7 @@ struct RechnungsView: View {
                 Text("\(String(format: String(localized: "widget.paid", defaultValue: "Bezahlt %d"), summary.year))  \(summary.paidText)")
                     .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
                 if summary.drafts.count > 0 {
-                    Text(String(format: String(localized: "widget.drafts", defaultValue: "%d Entwürfe"), summary.drafts.count))
+                    Text(String(localized: "widget.drafts", defaultValue: "\(summary.drafts.count) Entwürfe"))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 footer(summary)
@@ -71,6 +71,7 @@ struct RechnungsView: View {
             Text("\(String(localized: "widget.open", defaultValue: "Offen")) \(summary.openText)")
                 .font(.headline).monospacedDigit()
             overdueLine(summary, font: .caption, tinted: false)
+            if entry.problem == .stale { footer(summary) }  // RW-7: the same words as RW-5
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -88,13 +89,21 @@ struct RechnungsView: View {
         }
     }
 
-    /// RW-2: "⚠ Überfällig 2 · 3.100 €" in orange, or "Nichts überfällig" plain.
+    /// RW-2: "⚠ Überfällig 2 · 3.100 €" in orange, or "Nichts überfällig" plain. Where one line is too narrow (the
+    /// small widget, six-figure amounts) the amount goes on a second line instead of being cut.
     @ViewBuilder
     private func overdueLine(_ summary: WidgetSummary, font: Font, tinted: Bool = true) -> some View {
         if summary.hasOverdue {
+            let label = "\(String(localized: "widget.overdue", defaultValue: "Überfällig")) \(summary.overdue.count)"
             Label {
-                Text("\(String(localized: "widget.overdue", defaultValue: "Überfällig")) \(summary.overdue.count) · \(summary.overdueText)")
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
+                ViewThatFits(in: .horizontal) {
+                    Text("\(label) · \(summary.overdueText)").lineLimit(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(label)
+                        Text(summary.overdueText).lineLimit(1).minimumScaleFactor(0.85)
+                    }
+                }
+                .monospacedDigit()
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
@@ -124,10 +133,16 @@ struct RechnungsView: View {
     private func footer(_ summary: WidgetSummary) -> some View {
         let time = summary.time(now: entry.date) ?? ""
         let stale = entry.problem == .stale
-        return Text(stale ? "\(time) · \(String(localized: "widget.stale", defaultValue: "nicht aktualisiert"))" : time)
-            .font(.caption2).monospacedDigit()
-            .foregroundStyle(stale ? Color.yellow : Color.secondary)
-            .lineLimit(1).minimumScaleFactor(0.9)
+        let word = String(localized: "widget.stale", defaultValue: "nicht aktualisiert")
+        return ViewThatFits(in: .horizontal) {
+            Text(stale ? "\(time) · \(word)" : time).lineLimit(1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(time)
+                Text(word)
+            }
+        }
+        .font(.caption2).monospacedDigit()
+        .foregroundStyle(stale ? Color.yellow : Color.secondary)
     }
 
     private func message(_ title: String, _ detail: String?) -> some View {

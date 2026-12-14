@@ -33,33 +33,33 @@ Until the server side is live, the app is checked against `bin/stub-server`.
 
 ## Contract with Invoicing
 
-The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grekko.invoicing`. What the app needs from it, handed over as one Handoff once this spec is approved. Invoicing's alignment Handoff #1806 (rails-nas-app Blueprint) already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to a Service Auth policy; nothing below repeats it.
+The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grekko.invoicing`. What the app needs from it, handed over as one Handoff once this spec is approved. Invoicing's alignment to the rails-nas-app Blueprint (2026-12) already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to a Service Auth policy; nothing below repeats it.
 
 1. **Turbo on every page, checked with the app's user agent.** Turbo already loads in `<head>` through importmap, no view has a `<script>` in `<body>`, and forms answer 303 or 422. Add `test/integration/native_test.rb` (`rails-hotwire-native` `files/rails/`) with the user agent `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []`: every page renders 200 with Turbo in `<head>` and no `<script>` in `<body>`. `allow_browser versions: :modern` stays (depot has it too and its app passes). A submit that may take seconds (mite pull, Rechnung ausstellen, Rechnung senden) answers within about 2 s, or a native user taps twice.
 2. **`GET /native/path_configuration/ios.json`**, served from a controller behind Access and Basic Auth like every page, with exactly the rules of `path-configuration.md`. `Native::BaseController` and `Native::PathConfigurationsController` from `rails-hotwire-native` `files/rails/`, adapted to Invoicing's Basic Auth (`ApplicationController#require_http_basic_auth`), not Rails' generated authentication.
 3. **A page title on the Dashboard:** `content_for :title, "Dashboard"`. Every other page has one; the native bar shows the `<title>`, so the Dashboard would read "Rechnungssystem".
 4. **`POST /native/devices`** (only with App-Mitteilungen, open question 1) with JSON `{"apns_token": "<lowercase hex>", "environment": "sandbox" | "production"}`: upsert per token (32 to 200 hex characters), 204; 422 on bad input; 415 without `Content-Type: application/json`. Behind Access and the `invoicing_auth` cookie like every page, CSRF skipped on `/native/*` only. The app posts after the first signed-in page and on every launch.
-5. **App-Mitteilungen sent from the NAS** (only with open question 1) over APNs with Depot's APNs key `2KDWVWC8JA` in Invoicing's credentials (the team is at Apple's key limit; Proposal #1830 to Invoicing), sending as Depot does (Depot `AppMitteilung`, ADR 0018/0022; `rails-hotwire-native/reference/push.md`, "Single-user or team app"). Topic `de.grekko.invoicing-ios`, host by the token's `environment`. Two senders, each next to its mail, which stays:
+5. **App-Mitteilungen sent from the NAS** (only with open question 1) over APNs with Depot's APNs key `2KDWVWC8JA` in Invoicing's credentials (the team is at Apple's key limit; decided 2026-12-14), sending as Depot does (Depot `AppMitteilung`, ADR 0018/0022; `rails-hotwire-native/reference/push.md`, "Single-user or team app"). Topic `de.grekko.invoicing-ios`, host by the token's `environment`. Two senders, each next to its mail, which stays:
    - `OverdueInvoiceMailer#overdue` (ADR-018), at the same fire time and only when it would send: `payloads/overdue.apns`.
    - `ReminderSweepJob`, whenever it sends the digest: `payloads/digest.apns`.
 
    Each payload has `aps.alert.title`, `aps.alert.body`, `aps.sound` `default`, `aps.thread-id` `invoicing`, `aps.interruption-level` `active`, and a relative `path`. The wording in the payload files is an example; the text is Invoicing's. Forget a device on 410, `BadDeviceToken` or `DeviceTokenNotForTopic`; a failed send is logged and never stops the mail.
-6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` of its own service token when they are stored, so it works under today's Bypass and after #1806's Service Auth switch alike.
+6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` of its own service token when they are stored, so it works under today's Bypass and after Invoicing's Service Auth switch for `/api` alike.
 7. **Tokens named in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the tokens on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token`, and the service token `invoicing iphone-widget` in the Service Auth policy of `invoicing.grekko.de/api`. The Main Operator creates that service token in the Cloudflare dashboard, never a Session; the Mac keeps no copy.
 8. **An Invoicing ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to this repo.
 
 ## Open questions, defaulted to the recommendation
 
 1. **App-Mitteilungen in v1?** Decided 2026-12-13 by the Main Operator: yes, both the overdue notice and the daily digest, next to their mails, which stay.
-2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and stops working at #1806's Service Auth switch unless it gets a service token of its own. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data, so one client holds the token (`rails-nas-app/reference/api.md`, rule 6).
+2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and stops working at Invoicing's Service Auth switch for `/api` unless it gets a service token of its own. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data, so one client holds the token (`rails-nas-app/reference/api.md`, rule 6).
 3. **Native tab bar?** Default: no; the web nav stays (see the table above).
 4. **A tap on the widget** opens the app where it was, not a given page; in the "Zugang fehlt" state it opens Widget-Zugang (WA-1). Default: as written; a tap on one invoice row opening that invoice can follow.
 5. **iPad?** Default: iPhone only (`TARGETED_DEVICE_FAMILY 1`); the Brief names only the iPhone.
 6. **Ask for notifications when?** Right after the Anmeldung, on the first signed-in page (as depot).
 
-## Copy awaiting approval
+## Copy
 
-Native strings, German. The web pages' text is Invoicing's.
+Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved with the Specification on 2026-12-13, except the rows marked "added 2026-12-14", which await approval.
 
 | Key | Text | Where |
 |---|---|---|
@@ -81,7 +81,7 @@ Native strings, German. The web pages' text is Invoicing's.
 | `widget.overdue.none` | Nichts überfällig | widget (RW-2) |
 | `widget.overdue.days` | %d T | widget row (RW-3) |
 | `widget.paid` | Bezahlt %d | widget (RW-1, year) |
-| `widget.drafts` | %d Entwürfe | widget (RW-1) |
+| `widget.drafts` | 1 Entwurf / %d Entwürfe | widget (RW-1); the singular added 2026-12-14 |
 | `widget.stale` | nicht aktualisiert | widget (RW-5) |
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
@@ -94,4 +94,5 @@ Native strings, German. The web pages' text is Invoicing's.
 | `access.missing` | fehlt | status row value |
 | `access.saved` | Gespeichert. | after a paste (WA-3) |
 | `access.invalid` | Die Zwischenablage enthält keinen Zugang (1 oder 3 Zeilen). | after a paste (WA-4) |
+| `access.failed` | Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen. | a Keychain write failed; the clipboard is kept (added 2026-12-14) |
 | `access.done` | Fertig | Widget-Zugang |

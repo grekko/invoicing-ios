@@ -176,7 +176,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
         // A Turbo visit (a fetch) that got 401 never sees the challenge: reload as a cold boot, which does (AB-5).
-        if let status = error.statusCode, Anmeldung.needsBasicLogin(statusCode: status) {
+        if error.statusCode == 401 {
             reloadForLogin()
             return
         }

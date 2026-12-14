@@ -41,6 +41,7 @@ import Testing
         #expect(api.outcome(data: Data("<html>".utf8), response: response(200, headers: ["Content-Type": "text/html"])) == .keepLast)
         #expect(api.outcome(data: data, response: response(200, url: URL(string: "https://grekko.cloudflareaccess.com/")!, headers: json)) == .keepLast)
         #expect(api.outcome(data: nil, response: nil) == .keepLast)
+        #expect(api.outcome(data: Data(#"{"year":"x"}"#.utf8), response: response(200, headers: json)) == .keepLast)  // 200 JSON that doesn't decode
     }
 }
 
@@ -84,6 +85,17 @@ import Testing
         #expect(s.time(now: sameDay, in: zone) == "17:04")
         #expect(s.time(now: nextDay, in: zone) == "13.12. 17:04")
         #expect(WidgetSummary.nextMidnight(after: sameDay, in: zone) == ISO8601DateFormatter().date(from: "2026-12-14T00:00:00+01:00"))
+    }
+
+    @Test func nextMidnightAcrossDST() {  // RW-6: 2026-03-29 has 23 hours in Berlin, 2026-10-25 has 25
+        let zone = TimeZone(identifier: "Europe/Berlin")!
+        let iso = ISO8601DateFormatter()
+        for (now, midnight) in [("2026-03-28T12:00:00+01:00", "2026-03-29T00:00:00+01:00"),
+                                ("2026-03-29T12:00:00+02:00", "2026-03-30T00:00:00+02:00"),
+                                ("2026-10-24T12:00:00+02:00", "2026-10-25T00:00:00+02:00"),
+                                ("2026-10-25T12:00:00+01:00", "2026-10-26T00:00:00+01:00")] {
+            #expect(WidgetSummary.nextMidnight(after: iso.date(from: now)!, in: zone) == iso.date(from: midnight), "\(now)")
+        }
     }
 }
 

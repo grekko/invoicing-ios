@@ -77,12 +77,6 @@ struct Provider: TimelineProvider {
     }
 }
 
-/// Only an answer from Invoicing itself counts (decision 6): a redirect (Access) is not followed.
-private final class NoRedirects: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest) async -> URLRequest? { nil }
-}
-
 extension WidgetSummary {
     /// The widget gallery's preview: made-up figures, never real ones.
     static let sample = try? WidgetSummary.decode(Data("""

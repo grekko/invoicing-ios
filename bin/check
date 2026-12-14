@@ -19,7 +19,7 @@ bin/deploy --self-test || fail "bin/deploy self-test"
 echo "ok  InvoicingKit tests"
 
 xcodegen generate --quiet
-# ponytail: these two turn off sandboxes Xcode and Swift start inside a Worker's sandbox, which macOS refuses to nest.
+# ponytail: these two turn off sandboxes Xcode and Swift start inside a sandboxed agent session, which macOS refuses to nest.
 xcodebuild -quiet -jobs 5 -project Invoicing.xcodeproj -scheme Invoicing -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
   -IDEPackageSupportDisableManifestSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO build \

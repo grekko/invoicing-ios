@@ -8,7 +8,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/simulator-checks.md`, `bin/` (helpers), `Packages/InvoicingKit`, `App/`, `RechnungsWidget/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
+`docs/spec/` (Specification; push payloads in `docs/spec/payloads/`), `docs/adr/`, `docs/simulator-checks.md`, `docs/briefs/` (Handoff Briefs to Invoicing), `docs/apple-records.md` (App Store Connect and developer-portal records), `bin/` (helpers), `Packages/InvoicingKit`, `App/`, `RechnungsWidget/` (the widget extension), `Shared/` (code in the app and the extension), `project.yml`.
 
 - A Markdown file over about 50 KB comes back cut short from a plain Read: split it at its headings into parts that lie flat beside it, the core listing its parts at the end (a spec: the file table in `docs/spec/README.md`). `bin/md-size` refuses one on every commit; a finished file that is only grepped can be exempted in `bin/md-size-exempt.txt`.
 - `Invoicing.xcodeproj` is git-ignored and generated from `project.yml`. `bin/git-hooks/` regenerates it after every merge, commit and checkout (setup: the header of `bin/git-hooks/xcodegen`). Without the hooks, run `xcodegen generate` yourself.
@@ -55,4 +55,4 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 ### Git
 
 - Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass. It can run past the Bash tool's 600 s limit: run it with `run_in_background`.
-- Workers commit on their worktree branch; they don't push it (no `cc push-branch`) and open no pull request. The Orchestrator reviews and merges it into `main` with `/Users/gregoryigelmund/scm/grekko.command-center/bin/cc merge`, which pushes `main`, then runs the deploy.
+- Branch, push, pull request and merge: as the Command Center Injection says for this Project's Autonomy.
