@@ -59,7 +59,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
 
 ## Copy
 
-Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13; the rows marked "approved 2026-12-14" were approved on 2026-12-14, as written.
+Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13, the rows marked "approved 2026-12-14" on that day, as written.
 
 | Key | Text | Where |
 |---|---|---|
@@ -68,7 +68,6 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `login.user` | Benutzer | Basic Auth sheet |
 | `login.password` | Passwort | Basic Auth sheet |
 | `login.submit` | Anmelden | Basic Auth sheet |
-| `login.cancel` | Abbrechen | Basic Auth sheet |
 | `login.failed` | Benutzer oder Passwort falsch. | Basic Auth sheet (AB-3) |
 | `error.offline.title` | Keine Verbindung | connection error (AB-10) |
 | `error.offline.body` | Rechnungen ist nicht erreichbar. | connection error |
