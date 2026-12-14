@@ -12,7 +12,7 @@ Team ID: `G42DG8HWAK`
 | Profile (widget) | `Invoicing iOS RechnungsWidget App Store`, uuid `6b722405-14eb-4908-bb50-0242fa393893`, ACTIVE, expires 2027-10-29. Remade 2026-12-14 (the earlier `f9d11e4e-…`, id `26S8U3Y948`, was INVALID once Data Protection was on; deleted, with its local copy). Entitlements list `com.apple.developer.default-data-protection` = `NSFileProtectionComplete` and `keychain-access-groups` `G42DG8HWAK.*`. |
 | APNs key `Invoicing APNs` | **Not created.** Apple: "You have already reached the maximum allowed number of team scoped Keys for this service in production and sandbox environment." |
 
-Keychain sharing needs no capability (team-prefix group). Push Notifications is the only capability the entitlements need.
+Keychain sharing needs no capability (team-prefix group). The entitlements need two capabilities: Push Notifications (app) and Data Protection, level Complete (widget).
 
 ## Profile note
 Switching Push on invalidated the existing `Invoicing iOS App Store` profile (it was INVALID). It was deleted (id `S8VNYA2A98`) and `bin/make-profiles` recreated it. The stale local copy `74217f0c-….mobileprovision` in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` was decoded (name matched, no `aps-environment`) and deleted; `~/Library/MobileDevice/Provisioning Profiles/` holds only the new `44ba1fb0`.
