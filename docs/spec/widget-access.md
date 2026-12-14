@@ -13,6 +13,7 @@ The first build of `rails-companion-ios/reference/native-api.md`, "Where the tok
 
 ## The Main Operator's steps (native-api.md, "Putting the tokens on the iPhone")
 
+0. Once, if `security find-generic-password -s invoicing-widget-api-token -w` says "could not be found" (it did on 2026-12-14): copy Invoicing's existing `widget_api.token` into the Mac Keychain without showing it, in Terminal.app: `cd ~/scm/grekko.invoicing`, then `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | pbcopy`, then `security add-generic-password -U -s invoicing-widget-api-token -a $USER -w` (paste at both prompts), then `pbcopy </dev/null`. Check: `security find-generic-password -s invoicing-widget-api-token -w | tr -d '\n' | wc -c` prints a length above 0.
 1. Once, after Invoicing's Service Auth switch (#1806): create the service token `invoicing iphone-widget` (non-expiring) in the Cloudflare dashboard and add it to the Service Auth policy of `invoicing.grekko.de/api`. Before that switch the one-line form below is enough.
 2. In Terminal.app (fish, so the snippet runs in `bash -c`), three lines on the clipboard:
    ```bash
