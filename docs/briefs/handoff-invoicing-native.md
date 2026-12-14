@@ -8,7 +8,7 @@ On 2026-12-13 the Main Operator asked for an iOS companion app for Invoicing (re
 - The Scriptable widget (`grekko.scriptable-widgets`, `widgets/invoicing.js`) retires once the Rechnungs-Widget shows live data on the iPhone (the Main Operator, 2026-12-13). Until then it keeps working as the Service Auth switch for `/api` leaves it.
 - `GET /api/v1/widget` keeps its shape (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`).
 
-Your alignment to the rails-nas-app Blueprint already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to Service Auth. Nothing here repeats it; the app's widget sends `CF-Access-Client-Id` / `CF-Access-Client-Secret` whenever they are stored, so it works before and after that switch.
+Your alignment to the rails-nas-app Blueprint already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to Service Auth. Nothing here repeats it; the app's widget sends the bearer token only, so it works before and after that switch (see `handoff-invoicing-widget-bypass.md` for the Bypass).
 
 ## Work
 Follow `~/.claude/skills/rails-hotwire-native/SKILL.md`, "Add a native app to an existing Rails app", with these specifics:
@@ -29,11 +29,11 @@ Follow `~/.claude/skills/rails-hotwire-native/SKILL.md`, "Add a native app to an
    - Next to `ReminderSweepJob`'s digest, whenever it sends: `docs/spec/payloads/digest.apns` (title "Rechnungs-Erinnerungen", one line of counts, the month-start line; `path` `/`).
    - Each: `aps.alert.title`, `aps.alert.body`, `aps.sound` `default`, `aps.thread-id` `invoicing`, `aps.interruption-level` `active`, relative `path`. The wording is yours.
    - Forget a device on 410, `BadDeviceToken`, `DeviceTokenNotForTopic`; retry 5xx, 429, `ExpiredProviderToken`. A failed send is logged (Sentry) and never stops or fails the mail.
-6. **Widget tokens in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the tokens on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token` (create it by `rails-nas-app/reference/api.md` "Setup" if it is missing; the Main Operator stores the value), and the service token `invoicing iphone-widget`, which the Main Operator creates (non-expiring) in the Cloudflare dashboard and adds to the Service Auth policy of `invoicing.grekko.de/api` once it is on Service Auth. Never a value; the Mac keeps no copy of the iPhone's service token.
+6. **Widget token in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the token on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token` (create it by `rails-nas-app/reference/api.md` "Setup" if it is missing; the Main Operator stores the value). No Cloudflare service token (superseded 2026-12-14). Never a value.
 7. **An ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to `~/scm/invoicing-ios/GLOSSARY.md`.
 
 ## Done when
 - `bin/rails test` green, with `native_test.rb`, the path configuration JSON test, `/native/devices` (auth, 204 upsert, 415, 422) and the APNs payload and forget rules tested.
 - Deployed to the NAS; `https://invoicing.grekko.de/native/path_configuration/ios.json` answers the JSON above in a signed-in browser.
 - A test App-Mitteilung (a rake task, like Depot's `app_mitteilung:test`) reaches a registered device once the Main Operator has the app from TestFlight.
-- `docs/api.md` names both widget tokens. The Handback names anything that changed in this contract, so Project "Invoicing iOS" can follow.
+- `docs/api.md` names the one widget token (`widget_api.token`). The Handback names anything that changed in this contract, so Project "Invoicing iOS" can follow.

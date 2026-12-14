@@ -7,7 +7,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Die Werte bleiben nur im Schlüsselbund dieses iPhones."
+            "value": "Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones."
           }
         }
       }
@@ -40,7 +40,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zwischenablage enthält keinen Zugang (1 oder 3 Zeilen)."
+            "value": "Die Zwischenablage enthält keinen Zugang (eine Zeile)."
           }
         }
       }
@@ -63,17 +63,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespeichert."
-          }
-        }
-      }
-    },
-    "access.service": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare-Zugang"
           }
         }
       }

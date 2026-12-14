@@ -17,8 +17,7 @@
   cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET /api/v1/widget plays the widget endpoint outside Basic Auth: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
-  STUB_SERVICE_TOKEN=1 it plays the Service Auth policy too: without `CF-Access-Client-Id: stub-id` and
-  `CF-Access-Client-Secret: stub-secret` it answers 403 first.
+  STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
 - GET /__logout drops every Access token, GET /__basic_logout every invoicing_auth cookie.
 
 Every request is logged, /native/* with its body, /api/* with which auth headers came (never their values).
@@ -33,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USER, PASSWORD = os.environ.get("STUB_USER", "invoicing"), os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_KEY = os.environ.get("STUB_WIDGET_KEY", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
-SERVICE_TOKEN = os.environ.get("STUB_SERVICE_TOKEN") == "1"
+BYPASS_GONE = os.environ.get("STUB_BYPASS_GONE") == "1"
 TURBO = os.environ.get("TURBO_JS") or next(iter(
     sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
     + sorted(glob.glob(os.path.expanduser(
@@ -130,8 +129,8 @@ class Handler(BaseHTTPRequestHandler):
     def widget(self):
         sent = [h for h in ("Authorization", "CF-Access-Client-Id", "CF-Access-Client-Secret") if self.headers.get(h)]
         print(f"  api headers: {', '.join(sent) or 'none'}", flush=True)
-        if SERVICE_TOKEN and (self.headers.get("CF-Access-Client-Id"), self.headers.get("CF-Access-Client-Secret")) != ("stub-id", "stub-secret"):
-            return self.send(403, b"Forbidden", "text/plain")
+        if BYPASS_GONE:
+            return self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
         if self.headers.get("Authorization") != f"Bearer {WIDGET_KEY}":
             return self.send(401)
         self.send(200, open(WIDGET_PAYLOAD, "rb").read(), "application/json; charset=utf-8")

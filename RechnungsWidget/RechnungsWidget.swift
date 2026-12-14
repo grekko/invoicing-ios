@@ -61,7 +61,7 @@ struct Provider: TimelineProvider {
 
     func entry() async -> Entry {
         let api = Self.api
-        guard let request = api.request(Keychain.shared.tokens()) else { return Entry(problem: .needsAccess) }
+        guard let request = api.request(Keychain.shared.apiToken) else { return Entry(problem: .needsAccess) }
         let answer = try? await URLSession.shared.data(for: request, delegate: NoRedirects())
         switch api.outcome(data: answer?.0, response: answer?.1) {
         case .summary(let summary):
