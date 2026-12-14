@@ -59,7 +59,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
 
 ## Copy
 
-Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved with the Specification on 2026-12-13, except the rows marked "added 2026-12-14", which await approval.
+Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13; the rows marked "approved 2026-12-14" were approved on 2026-12-14, as written.
 
 | Key | Text | Where |
 |---|---|---|
@@ -81,7 +81,7 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.overdue.none` | Nichts überfällig | widget (RW-2) |
 | `widget.overdue.days` | %d T | widget row (RW-3) |
 | `widget.paid` | Bezahlt %d | widget (RW-1, year) |
-| `widget.drafts` | 1 Entwurf / %d Entwürfe | widget (RW-1); the singular added 2026-12-14 |
+| `widget.drafts` | 1 Entwurf / %d Entwürfe | widget (RW-1); the singular approved 2026-12-14 |
 | `widget.stale` | nicht aktualisiert | widget (RW-5) |
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
@@ -94,5 +94,5 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `access.missing` | fehlt | status row value |
 | `access.saved` | Gespeichert. | after a paste (WA-3) |
 | `access.invalid` | Die Zwischenablage enthält keinen Zugang (1 oder 3 Zeilen). | after a paste (WA-4) |
-| `access.failed` | Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen. | a Keychain write failed; the clipboard is kept (added 2026-12-14) |
+| `access.failed` | Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen. | a Keychain write failed; the clipboard is kept (approved 2026-12-14) |
 | `access.done` | Fertig | Widget-Zugang |
