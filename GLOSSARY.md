@@ -1,0 +1,28 @@
+# Glossary
+
+Terms of the Invoicing iOS app. Terms of the Invoicing app itself (Invoice/Rechnung, Draft/Entwurf, Issued/Offen, Paid/Bezahlt, Overdue/Überfällig, Stundung, Reminder digest, …) are defined in its `GLOSSARY.md` (`~/scm/grekko.invoicing`) and mean the same here. Native strings are German like the Invoicing app's UI; definitions English.
+
+**Rechnungen-App**:
+The Main Operator's iPhone app for the Invoicing app: the whole web UI through Hotwire Native, plus the native additions in `docs/spec/README.md`. Used by the Main Operator alone, installed through TestFlight.
+_Avoid_: iOS client, wrapper
+
+**Anmeldung**:
+The Rechnungen-App's one-time two-step login: the Cloudflare Access login in a web view, then a native sheet asking for the Invoicing app's Basic Auth user and password. Afterwards the app holds only the cookies (`CF_Authorization`, `invoicing_auth`), never the password.
+_Avoid_: Login (alone), Sign-in
+
+**Rechnungs-Widget**:
+The Rechnungen-App's widget: open, overdue and paid-this-year figures from Invoicing's `/api/v1/widget`, on the Home Screen (small, medium) and the Lock Screen. Not the Scriptable widget, which reads the same endpoint.
+Code: `RechnungsWidget/`, `WidgetAPI` and `WidgetSummary` in `InvoicingKit`
+_Avoid_: Scriptable widget, Dashboard
+
+**Widget-Zugang**:
+The native screen that puts the Rechnungs-Widget's bearer token and Cloudflare service token from the clipboard into the shared Keychain, showing only whether each is stored.
+_Avoid_: settings, token screen
+
+**App-Mitteilung**:
+A notification Invoicing sends to the Rechnungen-App from the NAS, next to the mail it mirrors: an overdue invoice (a tap opens it) or the daily reminder digest (a tap opens the Dashboard).
+_Avoid_: Push (alone), reminder mail
+
+**Geräte-Token**:
+The APNs device token the Rechnungen-App registers on Invoicing (`POST /native/devices`), which only Invoicing reads to send App-Mitteilungen.
+_Avoid_: push token

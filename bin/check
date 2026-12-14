@@ -1,0 +1,29 @@
+#!/bin/bash
+# Proves a change is safe to merge and to ship (AGENTS.md, Git): InvoicingKit's tests, bin/deploy's self-test, a Debug
+# build for the simulator, and bin/release-gate (a clean unsigned Release build checked against bin/release-gate-list.txt,
+# its Debug control, the privacy manifests, the icon and the compiler warnings). Run it before handing back; it can run
+# past 10 minutes, so run it in the background.
+set -euo pipefail
+fail() { echo "FAIL: $*" >&2; exit 1; }
+cd "$(dirname "$0")/.."
+
+# Release drops App/Debug files by name only, so any other file there would ship.
+stray=$(find App/Debug -type f ! -name 'Debug*.swift' ! -name '.*')
+[ -z "$stray" ] || fail "App/Debug files not named Debug*.swift ship in Release: $stray"
+grep -qE '^ +EXCLUDED_SOURCE_FILE_NAMES: "Debug\*\.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
+echo "ok  source: App/Debug holds only Debug*.swift, excluded from Release"
+
+bin/deploy --self-test || fail "bin/deploy self-test"
+
+(cd Packages/InvoicingKit && swift test --quiet --disable-sandbox --scratch-path ../../build/kit) || fail "InvoicingKit tests"
+echo "ok  InvoicingKit tests"
+
+xcodegen generate --quiet
+# ponytail: these two turn off sandboxes Xcode and Swift start inside a sandboxed agent session, which macOS refuses to nest.
+xcodebuild -quiet -jobs 5 -project Invoicing.xcodeproj -scheme Invoicing -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
+  -IDEPackageSupportDisableManifestSandbox=YES 'OTHER_SWIFT_FLAGS=$(inherited) -disable-sandbox' CODE_SIGNING_ALLOWED=NO build \
+  || fail "Debug build"
+echo "ok  Debug build"
+
+bin/release-gate || fail "release gate"

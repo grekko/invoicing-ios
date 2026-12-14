@@ -1,0 +1,10 @@
+{
+  "Simulator Target Bundle": "de.grekko.invoicing-ios",
+  "aps": {
+    "alert": { "title": "Rechnungs-Erinnerungen", "body": "2 überfällig · 1 nicht versendet · 1 alter Entwurf\nMonatsanfang: November abrechnen" },
+    "sound": "default",
+    "thread-id": "invoicing",
+    "interruption-level": "active"
+  },
+  "path": "/"
+}
