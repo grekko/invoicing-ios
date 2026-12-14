@@ -2,7 +2,7 @@
 
 Persona: the Main Operator. Screens: Terminal.app on the Mac, then on the iPhone the Widget-Zugang screen (a native SwiftUI sheet over the web view), then the Rechnungs-Widget.
 
-The first build of `rails-companion-ios/reference/native-api.md`, "Where the tokens live" and "Putting the tokens on the iPhone": neither depot-ios nor command-center-ios has built it, so the Implementation records what the first build shows (decision 4).
+The first build of `rails-companion-ios/reference/native-api.md`, "The widget pattern" and "Putting the token on the iPhone": neither depot-ios nor command-center-ios has built it, so the Implementation records what the first build shows (decision 4).
 
 ## Decisions
 
@@ -11,7 +11,7 @@ The first build of `rails-companion-ios/reference/native-api.md`, "Where the tok
 3. **Values never show:** the screen shows only whether each item is stored, never a value, and has no field to type into.
 4. **First-build check:** `security cms -D -i <profile>.mobileprovision | plutil -extract Entitlements.keychain-access-groups json -o - -` lists `G42DG8HWAK.*` for both App Store profiles; the result goes into an ADR.
 
-## The Main Operator's steps (native-api.md, "Putting the tokens on the iPhone")
+## The Main Operator's steps (native-api.md, "Putting the token on the iPhone")
 
 0. Once, if `security find-generic-password -s invoicing-widget-api-token -w` says "could not be found" (it did on 2026-12-14): copy Invoicing's existing `widget_api.token` into the Mac Keychain without showing it, in Terminal.app: `cd ~/scm/grekko.invoicing`, then `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | pbcopy`, then `security add-generic-password -U -s invoicing-widget-api-token -a $USER -w` (paste at both prompts), then `pbcopy </dev/null`. Check: `security find-generic-password -s invoicing-widget-api-token -w | tr -d '\n' | wc -c` prints a length above 0.
 1. In Terminal.app, the bearer token (one line) on the clipboard: `security find-generic-password -s invoicing-widget-api-token -w | pbcopy`.

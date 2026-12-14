@@ -36,4 +36,4 @@ Follow `~/.claude/skills/rails-hotwire-native/SKILL.md`, "Add a native app to an
 - `bin/rails test` green, with `native_test.rb`, the path configuration JSON test, `/native/devices` (auth, 204 upsert, 415, 422) and the APNs payload and forget rules tested.
 - Deployed to the NAS; `https://invoicing.grekko.de/native/path_configuration/ios.json` answers the JSON above in a signed-in browser.
 - A test App-Mitteilung (a rake task, like Depot's `app_mitteilung:test`) reaches a registered device once the Main Operator has the app from TestFlight.
-- `docs/api.md` names both widget tokens. The Handback names anything that changed in this contract, so Project "Invoicing iOS" can follow.
+- `docs/api.md` names the one widget token (`widget_api.token`). The Handback names anything that changed in this contract, so Project "Invoicing iOS" can follow.

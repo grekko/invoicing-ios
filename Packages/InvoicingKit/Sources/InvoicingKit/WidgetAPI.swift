@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Rechnungs-Widget's request to `GET /api/v1/widget` (Invoicing ADR-021) and how it reads the answer (spec
-/// widget.md). Sent from the extension with the tokens from the shared Keychain, never with the app's cookies.
+/// widget.md). Sent from the extension with the token from the shared Keychain, never with the app's cookies.
 public struct WidgetAPI: Sendable {
     public enum Outcome: Equatable, Sendable {
         case summary(WidgetSummary)

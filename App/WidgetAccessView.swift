@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Widget-Zugang (spec widget-access.md): puts the Rechnungs-Widget's tokens from the clipboard into the shared
-/// Keychain. Shows only whether each is stored, never a value, and has no field to type into (decision 3).
+/// Widget-Zugang (spec widget-access.md): puts the Rechnungs-Widget's token from the clipboard into the shared
+/// Keychain. Shows only whether it is stored, never a value, and has no field to type into (decision 3).
 struct WidgetAccessView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var stored = Keychain.shared.apiToken != nil

@@ -29,6 +29,7 @@ import Testing
         #expect(api.outcome(data: nil, response: response(403)) == .needsAccess)
         #expect(api.outcome(data: nil, response: response(429)) == .keepLast)
         #expect(api.outcome(data: nil, response: response(503)) == .keepLast)
+        for status in [301, 307] { #expect(api.outcome(data: nil, response: response(status)) == .needsAccess) }
         #expect(api.outcome(data: nil, response: response(302)) == .needsAccess)  // the Access login: the Bypass is gone
         #expect(api.outcome(data: Data("<html>".utf8), response: response(200, headers: ["Content-Type": "text/html"])) == .keepLast)
         #expect(api.outcome(data: data, response: response(200, url: URL(string: "https://grekko.cloudflareaccess.com/")!, headers: json)) == .keepLast)
@@ -121,5 +122,7 @@ import Testing
         let query = keychain.deleteQuery("cf-access-client-id")
         #expect(query[kSecAttrAccount as String] as? String == "cf-access-client-id")
         #expect(query[kSecAttrService as String] as? String == "de.grekko.invoicing-ios.widget")
+        #expect(query[kSecAttrAccessGroup as String] as? String == "G")
+        #expect(query[kSecUseDataProtectionKeychain as String] as? Bool == true)
     }
 }
