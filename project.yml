@@ -99,6 +99,8 @@ targets:
     entitlements:
       path: RechnungsWidget/RechnungsWidget.entitlements
       properties:
+        # WidgetKit shows the placeholder while the iPhone is locked (spec RW-10).
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
         keychain-access-groups:
           - $(AppIdentifierPrefix)de.grekko.invoicing-ios.shared
     info:

@@ -11,7 +11,7 @@ The Brief asked which widgets, Live Activities, pushes and Lock Screen actions a
 | The whole web UI through Hotwire Native, with the two-step Anmeldung (Access, then Basic Auth) | yes | The base of every companion app; Invoicing's login is depot's (Basic Auth plus a one-year cookie, Invoicing ADR-004/017). |
 | Invoice PDFs and the mite export in a native preview with the share sheet | yes | The PDFs open in a new tab in Safari today; on the phone they should open in place and go on to Mail or Files. |
 | The Rechnungs-Widget (Home Screen small and medium, Lock Screen rectangular) | yes | Open, overdue and paid-this-year figures are what the Main Operator checks most (Invoicing ADR-021); the endpoint already exists. |
-| The Widget-Zugang screen (tokens into the shared Keychain) | yes | `reference/native-api.md`: an app with private figures needs the widget's bearer and Access service token on the device. |
+| The Widget-Zugang screen (tokens into the shared Keychain) | yes | `reference/native-api.md`: an app with private figures needs the widget's bearer token on the device (no Access service token). |
 | App-Mitteilungen: overdue invoice and the daily reminder digest | yes (open question 1) | Both are mails today (Invoicing ADR-018, `ReminderSweepJob`); on the phone a tap opens the invoice or the Dashboard. Costs one APNs sender and `/native/devices` on Invoicing. |
 | A Live Activity | no | Invoicing has no live, minutes-long event to follow; an invoice changes state only when the Main Operator acts. |
 | A Lock Screen or widget action (mark paid, issue, send) | no | Issue, e-mail and mark-paid are irreversible or stay in the browser by Invoicing's own rules (ADR-022, its `CLAUDE.md`); a one-tap action from the Lock Screen is the wrong place for them. The Lock Screen gets the read-only widget instead. |
@@ -44,14 +44,14 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
    - `ReminderSweepJob`, whenever it sends the digest: `payloads/digest.apns`.
 
    Each payload has `aps.alert.title`, `aps.alert.body`, `aps.sound` `default`, `aps.thread-id` `invoicing`, `aps.interruption-level` `active`, and a relative `path`. The wording in the payload files is an example; the text is Invoicing's. Forget a device on 410, `BadDeviceToken` or `DeviceTokenNotForTopic`; a failed send is logged and never stops the mail.
-6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` of its own service token when they are stored, so it works under today's Bypass and after Invoicing's Service Auth switch for `/api` alike.
-7. **Tokens named in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the tokens on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token`, and the service token `invoicing iphone-widget` in the Service Auth policy of `invoicing.grekko.de/api`. The Main Operator creates that service token in the Cloudflare dashboard, never a Session; the Mac keeps no copy.
+6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends the bearer token only, no Cloudflare service token (`rails-nas-app` `api.md`, rules 6 and 8; Main Operator, 2026-12-14): Access has a Bypass on exactly `/api/v1/widget` and the rest of `/api` stays behind Service Auth. It works under today's Bypass on all of `/api` as well. A 3xx from the host means the Bypass is gone: "Zugang fehlt".
+7. **Token named in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the token on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token`. No Cloudflare service token.
 8. **An Invoicing ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to this repo.
 
 ## Open questions, defaulted to the recommendation
 
 1. **App-Mitteilungen in v1?** Decided 2026-12-13 by the Main Operator: yes, both the overdue notice and the daily digest, next to their mails, which stay.
-2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and stops working at Invoicing's Service Auth switch for `/api` unless it gets a service token of its own. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data, so one client holds the token (`rails-nas-app/reference/api.md`, rule 6).
+2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and keeps working under the Bypass on exactly `/api/v1/widget`. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data; until then the token stays shared (recorded exception, Main Operator, 2026-12-14, `rails-nas-app/reference/api.md`, rule 6).
 3. **Native tab bar?** Default: no; the web nav stays (see the table above).
 4. **A tap on the widget** opens the app where it was, not a given page; in the "Zugang fehlt" state it opens Widget-Zugang (WA-1). Default: as written; a tap on one invoice row opening that invoice can follow.
 5. **iPad?** Default: iPhone only (`TARGETED_DEVICE_FAMILY 1`); the Brief names only the iPhone.
@@ -88,10 +88,9 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
 | `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Die Werte bleiben nur im Schlüsselbund dieses iPhones. | Widget-Zugang |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |
-| `access.service` | Cloudflare-Zugang | Widget-Zugang status row |
 | `access.stored` | gespeichert | status row value |
 | `access.missing` | fehlt | status row value |
-| `access.saved` | Gespeichert. | after a paste (WA-3) |
-| `access.invalid` | Die Zwischenablage enthält keinen Zugang (1 oder 3 Zeilen). | after a paste (WA-4) |
+| `access.saved` | Gespeichert. | after a paste (WA-2) |
+| `access.invalid` | Die Zwischenablage enthält keinen Zugang (eine Zeile). | after a paste (WA-3; "(eine Zeile)" from 2026-12-14, replaces "(1 oder 3 Zeilen)") |
 | `access.failed` | Nicht gespeichert: Der Schlüsselbund hat abgelehnt. Bitte erneut einsetzen. | a Keychain write failed; the clipboard is kept (approved 2026-12-14) |
 | `access.done` | Fertig | Widget-Zugang |

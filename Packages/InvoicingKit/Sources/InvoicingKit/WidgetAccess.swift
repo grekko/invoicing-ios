@@ -1,52 +1,13 @@
 import Foundation
 import Security
 
-/// The Rechnungs-Widget's tokens (spec widget-access.md): the bearer token for `/api/v1/widget` and the iPhone's own
-/// Cloudflare Access service token, kept in the Keychain group the app and the widget extension share.
-public struct WidgetTokens: Equatable, Sendable {
-    public var apiToken: String?
-    public var clientID: String?
-    public var clientSecret: String?
-
-    public init(apiToken: String? = nil, clientID: String? = nil, clientSecret: String? = nil) {
-        self.apiToken = apiToken
-        self.clientID = clientID
-        self.clientSecret = clientSecret
-    }
-
-    /// Both halves of the service token, or nothing to send.
-    public var serviceToken: (id: String, secret: String)? {
-        guard let clientID, let clientSecret, !clientID.isEmpty, !clientSecret.isEmpty else { return nil }
-        return (clientID, clientSecret)
-    }
-}
-
 public enum WidgetAccess {
-    /// What the clipboard held: one line is the bearer token alone; three lines are bearer token, Client ID, Client
-    /// Secret. Anything else is nothing (WA-2 to WA-4).
-    public enum Paste: Equatable, Sendable {
-        case apiToken(String)
-        case all(apiToken: String, clientID: String, clientSecret: String)
-    }
-
-    /// Lines trimmed, empty ones dropped.
-    public static func parse(_ text: String?) -> Paste? {
+    /// What the clipboard held: exactly one non-empty line is the bearer token; anything else is nothing (WA-2, WA-3).
+    public static func parse(_ text: String?) -> String? {
         let lines = (text ?? "").split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        switch lines.count {
-        case 1: return .apiToken(lines[0])
-        case 3: return .all(apiToken: lines[0], clientID: lines[1], clientSecret: lines[2])
-        default: return nil
-        }
-    }
-
-    /// The Keychain items one paste writes: only the bearer token for one line, so the stored service token stays.
-    public static func items(_ paste: Paste) -> [(Keychain.Account, String)] {
-        switch paste {
-        case .apiToken(let token): [(.apiToken, token)]
-        case let .all(token, id, secret): [(.apiToken, token), (.clientID, id), (.clientSecret, secret)]
-        }
+        return lines.count == 1 ? lines[0] : nil
     }
 }
 
@@ -55,19 +16,22 @@ public enum WidgetAccess {
 public struct Keychain: Sendable {
     public enum Account: String, Sendable, CaseIterable {
         case apiToken = "api-token"
-        case clientID = "cf-access-client-id"
-        case clientSecret = "cf-access-client-secret"
     }
+
+    /// The Cloudflare service token items of builds before 2026-12-14, deleted at launch (`removeLegacyItems`).
+    public static let legacyAccounts = ["cf-access-client-id", "cf-access-client-secret"]
 
     public static let service = "de.grekko.invoicing-ios.widget"
     public let accessGroup: String
 
     public init(accessGroup: String) { self.accessGroup = accessGroup }
 
-    func base(_ account: Account) -> [String: Any] {
+    func base(_ account: Account) -> [String: Any] { deleteQuery(account.rawValue) }
+
+    func deleteQuery(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Self.service,
-         kSecAttrAccount as String: account.rawValue,
+         kSecAttrAccount as String: account,
          kSecAttrAccessGroup as String: accessGroup,
          kSecUseDataProtectionKeychain as String: true]
     }
@@ -103,7 +67,9 @@ public struct Keychain: Sendable {
         return String(data: data, encoding: .utf8)
     }
 
-    public func tokens() -> WidgetTokens {
-        WidgetTokens(apiToken: read(.apiToken), clientID: read(.clientID), clientSecret: read(.clientSecret))
+    public var apiToken: String? { read(.apiToken) }
+
+    public func removeLegacyItems() {
+        for account in Self.legacyAccounts { SecItemDelete(deleteQuery(account) as CFDictionary) }
     }
 }

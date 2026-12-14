@@ -16,7 +16,7 @@ Code: `RechnungsWidget/`, `WidgetAPI` and `WidgetSummary` in `InvoicingKit`
 _Avoid_: Scriptable widget, Dashboard
 
 **Widget-Zugang**:
-The native screen that puts the Rechnungs-Widget's bearer token and Cloudflare service token from the clipboard into the shared Keychain, showing only whether each is stored.
+The native screen that puts the Rechnungs-Widget's bearer token from the clipboard into the shared Keychain, showing only whether it is stored.
 _Avoid_: settings, token screen
 
 **App-Mitteilung**:

@@ -5,9 +5,10 @@ import Foundation
 public struct WidgetAPI: Sendable {
     public enum Outcome: Equatable, Sendable {
         case summary(WidgetSummary)
-        /// No bearer token, 401 (wrong bearer token) or 403 (Access refused the service token): "Zugang fehlt" (RW-4).
+        /// No bearer token, 401 (wrong bearer token), 403 or a 3xx (Access stopped the request: the Bypass is gone):
+        /// "Zugang fehlt" (RW-4).
         case needsAccess
-        /// Offline, 429, 5xx, a redirect, HTML or another host: keep the last good figures (RW-5).
+        /// Offline, 429, 5xx, HTML or another host: keep the last good figures (RW-5).
         case keepLast
     }
 
@@ -15,23 +16,20 @@ public struct WidgetAPI: Sendable {
 
     public init(base: URL) { self.base = base }
 
-    /// Nil without a bearer token: nothing is sent (RW-4). The service token goes along when both halves are stored.
-    public func request(_ tokens: WidgetTokens) -> URLRequest? {
-        guard let token = tokens.apiToken?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else { return nil }
+    /// Nil without a bearer token: nothing is sent (RW-4). The bearer token is all there is: Access has a Bypass on
+    /// exactly this path.
+    public func request(_ apiToken: String?) -> URLRequest? {
+        guard let token = apiToken?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else { return nil }
         var request = URLRequest(url: URL(string: "/api/v1/widget", relativeTo: base)!.absoluteURL, timeoutInterval: 15)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let service = tokens.serviceToken {
-            request.setValue(service.id, forHTTPHeaderField: "CF-Access-Client-Id")
-            request.setValue(service.secret, forHTTPHeaderField: "CF-Access-Client-Secret")
-        }
         return request
     }
 
     /// Only an answer from the base URL's host counts; the caller doesn't follow redirects.
     public func outcome(data: Data?, response: URLResponse?) -> Outcome {
         guard let http = response as? HTTPURLResponse, http.url?.host() == base.host() else { return .keepLast }
-        if http.statusCode == 401 || http.statusCode == 403 { return .needsAccess }
+        if [401, 403].contains(http.statusCode) || (300..<400).contains(http.statusCode) { return .needsAccess }
         let isJSON = http.value(forHTTPHeaderField: "Content-Type")?.contains("json") ?? false
         guard http.statusCode == 200, isJSON, let data, let summary = try? WidgetSummary.decode(data) else { return .keepLast }
         return .summary(summary)
