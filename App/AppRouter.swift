@@ -33,7 +33,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         self.tabBar = tabBar
         window?.rootViewController = tabBar
         tabBar.load()
-        if url.path() != "/" || url.query() != nil { tabBar.show(url) }
+        if TabArea.root(of: url.path()) != .dashboard || url.query() != nil { tabBar.show(url) }
     }
 
     /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login or the
@@ -151,7 +151,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     func requestDidFinish(at url: URL) {
         guard tabBar != nil, AppConfig.destination(of: url) == .app,
               let target = held.pageLoaded(url, sheetUp: !basicWaiting.isEmpty) else { return }
-        route(target)
+        closePresented { $0.show(target) }  // an App-Mitteilung opens in its own tab (NT-6), not the one on screen
     }
 
     /// Invoicing's HTTP Basic Auth during a cold boot: ask once in the native sheet; the credential is used for this

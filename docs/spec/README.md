@@ -87,6 +87,10 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
 | `widget.access.hint` | Tippen › Widget-Zugang | widget (RW-4) |
+| `tab.dashboard` | Dashboard | tab bar (NT-1; the web navigation's own word; awaiting approval) |
+| `tab.customers` | Kunden | tab bar (as the web navigation; awaiting approval) |
+| `tab.invoices` | Rechnungen | tab bar (as the web navigation; awaiting approval) |
+| `tab.settings` | Einstellungen | tab bar (as the web navigation; awaiting approval) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
 | `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |
