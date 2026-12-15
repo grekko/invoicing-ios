@@ -6,12 +6,12 @@ Persona: the Main Operator, on their iPhone with iOS 26 or later. Screens: the l
 
 The app opens on the Dashboard in a Hotwire Native web view (hotwire-native-ios, pinned exactly; 1.3.1 at the time of writing). The first time, the Anmeldung runs, as in depot-ios (its ADR 0002): Cloudflare Access's one-time-PIN login in a plain web view inside the app (`rails-hotwire-native/reference/auth.md`, "Behind Cloudflare Access"), then a native sheet asking for Invoicing's Basic Auth user and password. The answer goes to WebKit's challenge as a credential with persistence `.none`; Invoicing answers with its `invoicing_auth` cookie (one year, renewed on every visit, Invoicing ADR-017), which WebKit keeps in `WKWebsiteDataStore.default()`. The app never stores the password; iOS may offer to save it in Passwords.
 
-Every page and form works as in Safari. The web nav (Dashboard, Kunden, Rechnungen, Einstellungen) stays; the native bar shows the page's `<title>`. A link pushes a new screen with a back button; a form that redirects to the page it was on replaces it.
+Every page and form works as in Safari. The web nav is the native tab bar (`native-tabs.md`); the native bar shows the page's `<title>`. A link pushes a new screen with a back button in the tab it was tapped in; a form that redirects to the page it was on replaces it.
 
 ## States
 
 - First launch: Access login, then the Basic Auth sheet, then the Dashboard.
-- Signed in: the page with its title in the native bar.
+- Signed in: the tab bar, the Dashboard with its title in the native bar.
 - Access session expired: the Access login shows again, then the asked-for page; no Basic sheet while `invoicing_auth` is valid.
 - `invoicing_auth` gone (Basic Auth password or master key rotated): the Basic sheet shows again.
 - Wrong user or password: the sheet stays, with `login.failed`.
@@ -30,7 +30,7 @@ Every page and form works as in Safari. The web nav (Dashboard, Kunden, Rechnung
 - **AB-9** Given the first signed-in page after the Anmeldung, then the app asks for notification permission once (alert, sound, badge off); on Allow it registers for remote notifications and posts `POST /native/devices {apns_token, environment}` (JSON, lowercase hex) with the data store's cookies, and again on every later launch. A first page that fails is not a signed-in page. (Only with App-Mitteilungen, `README.md` open question 1.)
 - **AB-10** Given no network, when the app opens, then the connection error screen shows `error.offline.title`, `error.offline.body` and `error.retry`, which reloads.
 - **AB-11** Given a native request whose answer is a redirect, HTML, a 401 or 403, or comes from another host, then the Kit classifies it as "needs login", never success, and the app retries after the next signed-in page load (`rails-companion-ios/reference/native-api.md`, "In the app process").
-- **AB-12** Given any page, then its user agent starts with `Rechnungen-App; app-version: <CFBundleShortVersionString>;`.
+- **AB-12** Given any page, then its user agent starts with `Rechnungen-App; app-version: <CFBundleShortVersionString>;` (then `native-tabs/1;`, `native-tabs.md` NT-8).
 - **AB-13** Given a Debug build with `baseURL` set in defaults (`xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>`), then the app uses that server; a Release build has no such code and always uses `https://invoicing.grekko.de`.
 
 ## Kit tests

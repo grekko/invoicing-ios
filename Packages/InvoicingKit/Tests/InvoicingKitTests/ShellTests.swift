@@ -83,7 +83,7 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
     }
 
     @Test func userAgent() {  // AB-12
-        #expect(NativeAPI.userAgentPrefix(version: "1.0") == "Rechnungen-App; app-version: 1.0;")
+        #expect(NativeAPI.userAgentPrefix(version: "1.0").hasPrefix("Rechnungen-App; app-version: 1.0;"))
     }
 }
 

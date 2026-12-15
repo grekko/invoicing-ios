@@ -38,7 +38,7 @@ Daily reminder digest, from `ReminderSweepJob` at 08:00, only when it sends its 
 
 ## Acceptance criteria
 
-- **AM-1** Given an App-Mitteilung with `path`, when the Main Operator taps it (app closed, in the background or open), then the app shows that page (base URL + `path`) as a new screen over the current one, with a back button.
+- **AM-1** Given an App-Mitteilung with `path`, when the Main Operator taps it (app closed, in the background or open), then the app shows that page (base URL + `path`) in the tab its path belongs to (`native-tabs.md` NT-6): a page under `/invoices` is pushed over the Rechnungen tab's stack with a back button, a tab's root path (the digest's `/`) shows that tab at its root.
 - **AM-2** Given a `path` that is not relative (doesn't start with one `/`, starts with `//`, has a scheme, a host, a backslash or whitespace), or none, then the app shows the Dashboard. A push never loads another site.
 - **AM-3** Given the app was not running, when an App-Mitteilung is tapped, then the app launches and opens its target once the first signed-in page has loaded, also after an Anmeldung; a second one tapped before that wins over the first.
 - **AM-4** Given the app is open, when an App-Mitteilung arrives, then it shows as a banner with sound.

@@ -15,7 +15,7 @@ The Brief asked which widgets, Live Activities, pushes and Lock Screen actions a
 | App-Mitteilungen: overdue invoice and the daily reminder digest | yes (open question 1) | Both are mails today (Invoicing ADR-018, `ReminderSweepJob`); on the phone a tap opens the invoice or the Dashboard. Costs one APNs sender and `/native/devices` on Invoicing. |
 | A Live Activity | no | Invoicing has no live, minutes-long event to follow; an invoice changes state only when the Main Operator acts. |
 | A Lock Screen or widget action (mark paid, issue, send) | no | Issue, e-mail and mark-paid are irreversible or stay in the browser by Invoicing's own rules (ADR-022, its `CLAUDE.md`); a one-tap action from the Lock Screen is the wrong place for them. The Lock Screen gets the read-only widget instead. |
-| A native tab bar | no (open question 3) | The web nav has four links and works on the phone; depot needed five ADRs for its tabs. Add one when the web nav gets in the way. |
+| A native tab bar | yes (open question 3, reversed 2026-12-14) | Asked for by the Main Operator on 2026-12-14; `native-tabs.md`, ADR 0002. |
 
 ## Files
 
@@ -26,6 +26,7 @@ The Brief asked which widgets, Live Activities, pushes and Lock Screen actions a
 | The Rechnungs-Widget | `widget.md` | `RW` |
 | The Widget-Zugang screen | `widget-access.md` | `WA` |
 | Open an App-Mitteilung | `app-mitteilung.md` | `AM` |
+| The native tab bar | `native-tabs.md` | `NT` |
 
 Companion files: `decisions.md` (specification decisions), `path-configuration.md` (Hotwire Native path rules), `payloads/` (the widget fixture and push payloads, used by the Kit tests, `bin/stub-server` and `xcrun simctl push`). A spec nearing 50 KB (`bin/md-size` warns at 48 KB) splits at its headings into parts flat beside it.
 
@@ -46,20 +47,21 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
    Each payload has `aps.alert.title`, `aps.alert.body`, `aps.sound` `default`, `aps.thread-id` `invoicing`, `aps.interruption-level` `active`, and a relative `path`. The wording in the payload files is an example; the text is Invoicing's. Forget a device on 410, `BadDeviceToken` or `DeviceTokenNotForTopic`; a failed send is logged and never stops the mail.
 6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends the bearer token only, no Cloudflare service token (`rails-nas-app` `api.md`, rules 6 and 8; Main Operator, 2026-12-14): Access has a Bypass on exactly `/api/v1/widget` and the rest of `/api` stays behind Service Auth. It works under today's Bypass on all of `/api` as well. A 3xx from the host means the Bypass is gone: "Zugang fehlt".
 7. **Token named in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the token on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token`. No Cloudflare service token.
-8. **An Invoicing ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to this repo.
+8. **Hide the web navigation for the app** (`docs/briefs/handoff-invoicing-native-tabs.md`, from the tab bar of 2026-12-14): `nav.app-nav` is not rendered when the user agent has `native-tabs/`.
+9. **An Invoicing ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to this repo.
 
 ## Open questions, defaulted to the recommendation
 
 1. **App-Mitteilungen in v1?** Decided 2026-12-13 by the Main Operator: yes, both the overdue notice and the daily digest, next to their mails, which stay.
 2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and keeps working under the Bypass on exactly `/api/v1/widget`. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data; until then the token stays shared (recorded exception, Main Operator, 2026-12-14, `rails-nas-app/reference/api.md`, rule 6).
-3. **Native tab bar?** Default: no; the web nav stays (see the table above).
+3. **Native tab bar?** Default was no. Decided 2026-12-14 by the Main Operator: yes, one tab per link of Invoicing's main navigation (`native-tabs.md`, ADR 0002).
 4. **A tap on the widget** opens the app where it was, not a given page; in the "Zugang fehlt" state it opens Widget-Zugang (WA-1). Default: as written; a tap on one invoice row opening that invoice can follow.
 5. **iPad?** Default: iPhone only (`TARGETED_DEVICE_FAMILY 1`); the Brief names only the iPhone.
 6. **Ask for notifications when?** Right after the Anmeldung, on the first signed-in page (as depot).
 
 ## Copy
 
-Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13, the rows marked "approved 2026-12-14" on that day, as written.
+Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13, the rows marked "approved 2026-12-14" or "approved 2026-12-15" on that day, as written.
 
 | Key | Text | Where |
 |---|---|---|
@@ -85,6 +87,10 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
 | `widget.access.hint` | Tippen › Widget-Zugang | widget (RW-4) |
+| `tab.dashboard` | Dashboard | tab bar (NT-1; the web navigation's own word; approved 2026-12-15) |
+| `tab.customers` | Kunden | tab bar (as the web navigation; approved 2026-12-15) |
+| `tab.invoices` | Rechnungen | tab bar (as the web navigation; approved 2026-12-15) |
+| `tab.settings` | Einstellungen | tab bar (as the web navigation; approved 2026-12-15) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
 | `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |

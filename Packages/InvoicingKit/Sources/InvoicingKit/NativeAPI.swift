@@ -16,8 +16,9 @@ public struct NativeAPI: Sendable {
 
     public init(base: URL) { self.base = base }
 
-    /// The web view's user agent prefix (AB-12), read by Invoicing for version gates.
-    public static func userAgentPrefix(version: String) -> String { "Rechnungen-App; app-version: \(version);" }
+    /// The web view's user agent prefix (AB-12), read by Invoicing for version gates. `native-tabs/1` (NT-8) tells
+    /// Invoicing the app has its own tab bar, so Invoicing hides its web navigation; builds without it keep the web bar.
+    public static func userAgentPrefix(version: String) -> String { "Rechnungen-App; app-version: \(version); native-tabs/1;" }
 
     public func registerDevice(apnsToken: Data, environment: Environment) -> URLRequest {
         var request = URLRequest(url: URL(string: "/native/devices", relativeTo: base)!.absoluteURL, timeoutInterval: 20)

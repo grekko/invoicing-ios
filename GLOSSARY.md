@@ -26,3 +26,7 @@ _Avoid_: Push (alone), reminder mail
 **Geräte-Token**:
 The APNs device token the Rechnungen-App registers on Invoicing (`POST /native/devices`), which only Invoicing reads to send App-Mitteilungen.
 _Avoid_: push token
+
+**Tab bar**:
+The Rechnungen-App's native bottom bar with one tab per link of Invoicing's main navigation: Dashboard, Kunden, Rechnungen, Einstellungen. Each tab has its own stack of pages; a link to a tab's root page switches to that tab, every other link is pushed in the tab it was tapped in (`docs/spec/native-tabs.md`).
+_Avoid_: Tab-Leiste, menu, navigation (the web navigation is Invoicing's `nav.app-nav`, hidden in the app)
