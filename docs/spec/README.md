@@ -61,7 +61,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
 
 ## Copy
 
-Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13, the rows marked "approved 2026-12-14" on that day, as written.
+Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `RechnungsWidget/Localizable.xcstrings`. The web pages' text is Invoicing's. Approved by the Main Operator with the Specification on 2026-12-13, the rows marked "approved 2026-12-14" or "approved 2026-12-15" on that day, as written.
 
 | Key | Text | Where |
 |---|---|---|
@@ -87,10 +87,10 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
 | `widget.access.hint` | Tippen › Widget-Zugang | widget (RW-4) |
-| `tab.dashboard` | Dashboard | tab bar (NT-1; the web navigation's own word; awaiting approval) |
-| `tab.customers` | Kunden | tab bar (as the web navigation; awaiting approval) |
-| `tab.invoices` | Rechnungen | tab bar (as the web navigation; awaiting approval) |
-| `tab.settings` | Einstellungen | tab bar (as the web navigation; awaiting approval) |
+| `tab.dashboard` | Dashboard | tab bar (NT-1; the web navigation's own word; approved 2026-12-15) |
+| `tab.customers` | Kunden | tab bar (as the web navigation; approved 2026-12-15) |
+| `tab.invoices` | Rechnungen | tab bar (as the web navigation; approved 2026-12-15) |
+| `tab.settings` | Einstellungen | tab bar (as the web navigation; approved 2026-12-15) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
 | `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |

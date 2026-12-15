@@ -1,6 +1,6 @@
 # Four native tabs, one Navigator each; only a tab's root page switches tabs
 
-Status: proposed 2026-12-14, awaiting the Main Operator's approval (spec `native-tabs.md`). The Main Operator asked for it the same day: "build native tabs from the main navigation". It reverses the Specification's default for open question 3 ("Native tab bar? no; the web nav stays").
+Status: accepted 2026-12-15 by the Main Operator, as written (spec `native-tabs.md`). The Main Operator asked for it the same day: "build native tabs from the main navigation". It reverses the Specification's default for open question 3 ("Native tab bar? no; the web nav stays").
 
 The app showed Invoicing's web page with Invoicing's own top navigation (`nav.app-nav`: Dashboard, Kunden, Rechnungen, Einstellungen) inside one Navigator. It now has a native tab bar with those four, one Hotwire Native Navigator per tab (`HotwireTabBarController`, lazily loaded), so a tab keeps its stack, scroll position and typed form values while another shows. The precedents are command-center-ios (ADR 0009, fixed tabs) and depot-ios (ADRs 0006, 0008, 0010, tabs read from the page).
 
