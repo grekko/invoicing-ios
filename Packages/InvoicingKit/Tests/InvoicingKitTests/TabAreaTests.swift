@@ -1,7 +1,7 @@
 import Testing
 @testable import InvoicingKit
 
-@Suite("Tab bar (NT-1, NT-3, NT-6)")
+@Suite("Tab bar (NT-1, NT-3, NT-6, NT-8)")
 struct TabAreaTests {
     @Test func tabsInOrderWithTheirRoots() {  // NT-1
         #expect(TabArea.allCases == [.dashboard, .customers, .invoices, .settings])
@@ -33,16 +33,20 @@ struct TabAreaTests {
         #expect(TabArea(path: path) == tab)
     }
 
+    /// path, the tab the visit is proposed in, whether that tab's stack is empty, whether a form's answer carries it.
     @Test(arguments: [  // NT-3
-        ("/invoices", false, TabArea?.some(.invoices)),
-        ("/invoices?year=2025", false, .invoices),  // a root with a query is the root page, filtered
-        ("/", false, .dashboard),
-        ("/invoices", true, nil),                   // a tab's own start: its stack is empty
-        ("/invoices/45", false, nil),               // any other page pushes in the tab it was tapped in
-        ("/customers/3/edit", false, nil),
+        ("/invoices", TabArea.dashboard, false, false, TabVisit.showRoot(.invoices, popSource: false)),
+        ("/invoices?year=2025", .invoices, false, false, .showRoot(.invoices, popSource: false)),  // a filtered root
+        ("/", .invoices, false, false, .showRoot(.dashboard, popSource: false)),
+        ("/invoices", .dashboard, true, false, .accept),                    // a tab's own start: its stack is empty
+        ("/invoices/45", .dashboard, false, false, .accept),                // any other page pushes where it was tapped
+        ("/customers/3/edit", .customers, false, true, .accept),            // a form's answer that is no root: same
+        ("/settings", .settings, false, true, .showRoot(.settings, popSource: false)),  // saved in its own tab
+        ("/invoices", .customers, false, true, .showRoot(.invoices, popSource: true)),  // deleted from another tab
+        ("/invoices", .dashboard, false, true, .showRoot(.invoices, popSource: true)),
     ])
-    func rootLinksSwitchTabs(path: String, stackEmpty: Bool, target: TabArea?) {
-        #expect(TabArea.switchTarget(path: path, stackEmpty: stackEmpty) == target)
+    func visitsToARootSwitchTabs(path: String, source: TabArea, stackEmpty: Bool, isFormAnswer: Bool, visit: TabVisit) {
+        #expect(TabArea.visit(path: path, from: source, stackEmpty: stackEmpty, isFormAnswer: isFormAnswer) == visit)
     }
 
     @Test func userAgentNamesTheTabs() {  // NT-8

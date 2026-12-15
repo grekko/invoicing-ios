@@ -10,7 +10,7 @@
   a flash, after SUBMIT_DELAY seconds, default 1), Einstellungen `/settings`, a mite link to another host, a "Kaputt"
   link to `/kaputt` (500 on every other request, healed by "Erneut versuchen"), and the /native/* endpoints of the
   contract (204, 415 without JSON). With STUB_HIDE_NAV=1 it hides the web nav for an app whose user agent has
-  `native-tabs/` (the Rails half of docs/briefs/handoff-invoicing-native-tabs.md). PAGE_DELAY (seconds, default 0) slows every page and file.
+  `native-tabs/` (on POST answers too; the Rails half of docs/briefs/handoff-invoicing-native-tabs.md). PAGE_DELAY (seconds, default 0) slows every page and file.
 - Behind Access, HTTP Basic Auth (user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD) as in Invoicing's
   ApplicationController: a success sets the `invoicing_auth` cookie, which then replaces the header.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
@@ -98,8 +98,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def redirect(self, location, headers=()):
-        self.send(302, headers=[("Location", location), *headers])
+    def redirect(self, location, headers=(), status=302):
+        self.send(status, headers=[("Location", location), *headers])
 
     @property
     def cookies(self):
@@ -182,16 +182,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Kunde Acme GmbH", '<p><a href="/invoices/45">RE-202611-03</a> · '
                                        '<a href="/customers">← Alle Kunden</a></p>' + "<p>Zeile</p>" * 30).encode(), headers=headers)
         if url.path == "/settings":
-            return self.send(200, page("Einstellungen", "<p>Stammdaten</p>").encode(), headers=headers)
+            return self.send(200, page("Einstellungen", '<p>Stammdaten</p><form method="post" action="/settings">'
+                                       '<button>Speichern</button></form>').encode(), headers=headers)
         parts = url.path.strip("/").split("/")
         if len(parts) >= 2 and parts[0] == "invoices" and parts[1].isdigit() and int(parts[1]) in INVOICES:
             id = int(parts[1])
             number, customer, amount, state = INVOICES[id]
             if len(parts) == 2:
                 body = (f"<p>{customer} · {amount} · {state}</p>"
-                        '<p><a href="/invoices?year=2026">← Alle Rechnungen</a></p>'                        f'<p><a href="/invoices/{id}/pdf" target="_blank" rel="noopener">PDF öffnen</a> · '
+                        '<p><a href="/invoices?year=2026">← Alle Rechnungen</a></p>'
+                        f'<p><a href="/invoices/{id}/pdf" target="_blank" rel="noopener">PDF öffnen</a> · '
                         f'<a href="/invoices/{id}/mite_export" target="_blank" rel="noopener">Zeiterfassung</a> · '
-                        f'<a href="/invoices/{id}/edit">Bearbeiten</a></p>')
+                        f'<a href="/invoices/{id}/edit">Bearbeiten</a></p>'
+                        f'<form method="post" action="/invoices/{id}/delete"><button>Löschen</button></form>')
                 return self.send(200, page(f"Rechnung {number}", body).encode(), headers=headers)
             if parts[2:] == ["edit"]:
                 body = (f'<form method="post" action="/invoices/{id}"><input type="hidden" name="_method" value="patch">'
@@ -212,6 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, page("Nicht gefunden", "").encode(), headers=headers)
 
     def do_POST(self):
+        request.agent = self.headers.get("User-Agent", "")
         url = urlparse(self.path)
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.headers.get("Host", "").startswith("127.0.0.1") and url.path == "/cdn-cgi/access/pin":
@@ -227,7 +231,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
             return self.send(204)
+        if url.path == "/settings":  # SettingsController#update: a redirect to a tab root, with the flash
+            flash.append("Stammdaten aktualisiert.")
+            return self.redirect("/settings", headers, 303)
         parts = url.path.strip("/").split("/")
+        if parts[0] == "invoices" and parts[2:] == ["delete"]:  # InvoicesController#destroy
+            flash.append("Rechnung gelöscht.")
+            return self.redirect("/invoices", headers, 303)
         if len(parts) == 2 and parts[0] == "invoices" and parts[1].isdigit():
             time.sleep(float(os.environ.get("SUBMIT_DELAY", 1)))
             flash.append("Entwurf gespeichert.")

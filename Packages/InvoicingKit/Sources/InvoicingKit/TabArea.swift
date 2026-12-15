@@ -25,14 +25,17 @@ public enum TabArea: String, CaseIterable, Sendable {
     /// every other page (history) in the Dashboard.
     public init(path: String) {
         let bare = Self.bare(path)
-        self = Self.allCases.last { $0 != .dashboard && (bare == $0.rootPath || bare.hasPrefix($0.rootPath + "/")) }
+        self = Self.allCases.first { $0 != .dashboard && (bare == $0.rootPath || bare.hasPrefix($0.rootPath + "/")) }
             ?? .dashboard
     }
 
-    /// NT-3: the tab a link to `path` switches to, or nil when it is a visit in the tab it was tapped in. Not a tab's
-    /// own start (its stack is empty).
-    public static func switchTarget(path: String, stackEmpty: Bool) -> TabArea? {
-        stackEmpty ? nil : root(of: path)
+    /// NT-3: what a visit proposed in the tab `source` becomes. A link to a tab's root page, or a form's answer that
+    /// redirects to one, shows that page at the root of that tab; every other visit is a push in `source`. Not a tab's
+    /// own start (its stack is empty). A form's answer that leaves its own tab also pops the page it came from, which
+    /// the redirect made stale.
+    public static func visit(path: String, from source: TabArea, stackEmpty: Bool, isFormAnswer: Bool) -> TabVisit {
+        guard !stackEmpty, let tab = root(of: path) else { return .accept }
+        return .showRoot(tab, popSource: isFormAnswer && tab != source)
     }
 
     /// The path without query or fragment; the bare base URL's empty path is `/`.
@@ -40,4 +43,10 @@ public enum TabArea: String, CaseIterable, Sendable {
         let bare = String(path.prefix { $0 != "?" && $0 != "#" })
         return bare.isEmpty ? "/" : bare
     }
+}
+
+/// What the app does with a visit Turbo proposes (`TabArea.visit`).
+public enum TabVisit: Equatable, Sendable {
+    case accept
+    case showRoot(TabArea, popSource: Bool)
 }

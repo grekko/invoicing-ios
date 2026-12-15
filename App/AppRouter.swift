@@ -32,8 +32,12 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         let tabBar = TabBarController(navigatorDelegate: self)
         self.tabBar = tabBar
         window?.rootViewController = tabBar
-        tabBar.load()
-        if TabArea.root(of: url.path()) != .dashboard || url.query() != nil { tabBar.show(url) }
+        if TabArea.root(of: url.path()) == .dashboard {
+            tabBar.load(dashboardURL: url)
+        } else {
+            tabBar.load()
+            tabBar.show(url)
+        }
     }
 
     /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login or the
@@ -68,9 +72,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     /// A file download met a login answer: reload as a cold boot, which meets Access (the route handler shows its
     /// login) or the Basic challenge (the native sheet) (spec DF-3).
-    func reloadForLogin() {
+    func reloadForLogin(of navigator: Navigator? = nil) {
         log.info("login answer: reloading the page as a cold boot")
-        tabBar?.activeNavigator.reload()
+        (navigator ?? tabBar?.activeNavigator)?.reload()
     }
 
     /// The Access login took over (first launch, or the Access session expired).
@@ -138,13 +142,16 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     /// Every page is a `PageViewController` (`Hotwire.config.defaultViewController`); Hotwire pushes links and
     /// replaces the page for a redirect back to it (spec AB-6).
-    /// A link to a tab's root page switches to that tab and shows it there (NT-3); every other link is a push in the
-    /// tab it was tapped in (NT-2).
+    /// A link or a form's answer that goes to a tab's root page switches to that tab and shows it there; every other
+    /// visit is a push in the tab it was proposed in (`TabArea.visit`, NT-2, NT-3).
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-        guard let tabBar, !tabBar.isReplacingRoot,
-              let area = TabArea.switchTarget(path: proposal.url.path(), stackEmpty: navigator.rootViewController.viewControllers.isEmpty)
+        guard let tabBar, !tabBar.isReplacingRoot, let source = tabBar.area(of: navigator),
+              case .showRoot(let area, let popSource) = TabArea.visit(
+                path: proposal.url.path(), from: source, stackEmpty: navigator.rootViewController.viewControllers.isEmpty,
+                isFormAnswer: proposal.options.response != nil)
         else { return .accept }
-        tabBar.showRoot(proposal.url, in: area)
+        tabBar.showRoot(proposal.url, in: area, response: proposal.options.response)
+        if popSource { navigator.rootViewController.popToRootViewController(animated: false) }
         return .reject
     }
 
@@ -193,7 +200,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
         // A Turbo visit (a fetch) that got 401 never sees the challenge: reload as a cold boot, which does (AB-5).
         if error.statusCode == 401 {
-            reloadForLogin()
+            reloadForLogin(of: tabBar?.navigator(holding: visitable.visitableViewController))
             return
         }
         ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)

@@ -15,17 +15,27 @@ final class TabBarController: HotwireTabBarController {
         super.init(navigatorDelegate: navigatorDelegate, lazyLoadTabs: true)
     }
 
-    func load() {
+    /// `dashboardURL` is where the Dashboard starts: its root, or the root with a query when the Access login returned
+    /// there.
+    func load(dashboardURL: URL = AppConfig.base) {
         let tabs = TabArea.allCases.map { area in
-            HotwireTab(id: area.rawValue, title: area.title, image: UIImage(systemName: area.symbol), url: area.startURL)
+            HotwireTab(id: area.rawValue, title: area.title, image: UIImage(systemName: area.symbol),
+                       url: area == .dashboard ? dashboardURL : area.startURL)
         }
         hotwireTabs = Dictionary(uniqueKeysWithValues: zip(TabArea.allCases, tabs))
         load(tabs)
     }
 
+    /// The Navigator whose stack holds `controller`.
+    func navigator(holding controller: UIViewController) -> Navigator? {
+        TabArea.allCases.compactMap { navigator($0) }.first { $0.rootViewController.viewControllers.contains(controller) }
+    }
+
     var selectedArea: TabArea { selectedTab.flatMap { TabArea(rawValue: $0.identifier) } ?? .dashboard }
 
     func navigator(_ area: TabArea) -> Navigator? { hotwireTabs[area].flatMap { navigator(for: $0) } }
+
+    func area(of navigator: Navigator) -> TabArea? { TabArea.allCases.first { self.navigator($0) === navigator } }
 
     /// An entry point from outside the app (NT-6): its tab, then the page pushed there; a tab's root page replaces it.
     func show(_ url: URL) {
@@ -35,21 +45,22 @@ final class TabBarController: HotwireTabBarController {
         navigator(area)?.route(url)
     }
 
-    /// A link to a tab's root page, with or without a query (NT-3): that tab, back at its root, which shows `url`. A tab
-    /// that never loaded gets `url` as its first page before it is selected, so selecting it doesn't load its root first.
-    func showRoot(_ url: URL, in area: TabArea) {
+    /// A visit to a tab's root page, with or without a query (NT-3): that tab, back at its root, which shows `url`. A
+    /// form's answer brings the page Turbo already rendered (`response`, with Invoicing's flash, which a second fetch
+    /// would not get again). A tab that never loaded gets `url` as its first page before it is selected, so selecting
+    /// it doesn't load its root first.
+    func showRoot(_ url: URL, in area: TabArea, response: VisitResponse? = nil) {
         guard let navigator = navigator(area) else { return }
         let started = !navigator.rootViewController.viewControllers.isEmpty
         isReplacingRoot = true
         defer { isReplacingRoot = false }
         if started {
-            selectedTab = tabs.first { $0.identifier == area.rawValue }
-            navigator.rootViewController.dismiss(animated: false)
+            select(area)
             navigator.rootViewController.popToRootViewController(animated: false)
-            navigator.route(url, options: .init(action: .replace))
+            navigator.route(url, options: .init(action: .replace, response: response))
         } else {
-            navigator.route(url)
-            selectedTab = tabs.first { $0.identifier == area.rawValue }
+            navigator.route(url, options: .init(response: response))
+            select(area)
         }
     }
 

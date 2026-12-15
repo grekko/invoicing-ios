@@ -14,7 +14,7 @@ The app already works while the nav shows (a web nav link to a tab's root switch
    end
    ```
    and wrap the `<nav class="app-nav container">…</nav>` of the layout in `<% unless native_tabs_app? %>`. Browsers and older app builds keep the nav. No CSS, no path-configuration rule, no new page.
-2. **Test** in `test/integration/native_test.rb` (the file of the earlier Handoff, `handoff-invoicing-native.md`): with the user agent above, `GET /` has no `nav.app-nav`; with `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; …` (no token) and with a browser user agent it has.
+2. **Test** in `test/integration/native_test.rb` (create it if it is missing: the earlier Handoff, `handoff-invoicing-native.md`, adds it, and may not have landed yet): with the user agent above, `GET /` has no `nav.app-nav`; with `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; …` (no token) and with a browser user agent it has.
 3. Nothing about the Dashboard's `<title>` changes (the earlier Handoff item 3 stands: the native bar shows it).
 
 ## Deploy order
