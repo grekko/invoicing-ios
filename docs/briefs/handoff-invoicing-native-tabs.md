@@ -12,7 +12,7 @@ The new build's user agent (read from a request, 2026-12-16):
 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Rechnungen-App; app-version: 1.0; native-tabs/1; Hotwire Native iOS; Turbo Native iOS; bridge-components: [tabs]
 ```
 
-Build 41 sends the same without `tabs` in `bridge-components: []`. Both have `native-tabs/1`.
+Build 41, the one the Main Operator tested, sends the same with `bridge-components: []`. It has `native-tabs/1` too, because the token came in the same commit as the tab bar.
 
 The app reads one bridge message, component `tabs`, event `connect`, data `{"tabs": [{"title": "Dashboard", "path": "/", "icon": "chart.bar"}, …]}`, in the links' order. It ignores the whole list when it is empty or has more than five tabs. It also ignores it when any tab lacks a title, a path on Invoicing's own origin (relative is fine) or an icon, or when two tabs share a path. An SF Symbol the iPhone doesn't know shows a generic icon.
 
@@ -45,7 +45,7 @@ The app reads one bridge message, component `tabs`, event `connect`, data `{"tab
      }
    }
    ```
-   In a browser, and in an app build that doesn't list `tabs`, the component is inert. `native_test.rb`'s rule "no `<script>` in `<body>`" still holds: this is a Stimulus controller from `<head>`.
+   In a browser, and in an app build that doesn't list `tabs`, the component is inert: `shouldLoad` reads the `bridge-components:` list of the user agent. On a cold launch `send` waits for the app's adapter and then sends; the library adds `metadata.url`, which the app checks. `native_test.rb`'s rule "no `<script>` in `<body>`" still holds: this is a Stimulus controller from `<head>`.
 4. **Tests** in `test/integration/native_test.rb` (Proposal #1821 adds the file; create it if that has not landed):
    - with the user agent above, `GET /` has `nav.app-nav[hidden][data-controller="bridge--tabs"]` with four `a[data-native-tab-icon]`, in order, carrying `chart.bar`, `person.2`, `doc.text`, `gearshape`;
    - with `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []` (no token) and with a browser user agent, `nav.app-nav` is there without `hidden`.
