@@ -1,6 +1,6 @@
 # The tab bar follows the Depot-App's pattern: rebuilt at once, other tabs preloaded; bridge and web symbols stay
 
-Status: accepted 2026-12-17 by the Main Operator, who chose the recommendation on each of the four open points ("Go with all four recommendations"). Amends ADR 0003: its bullet "Stored, then shown from the next launch, never live" and its rejected "Live rebuild" give way to this; the rest of ADR 0003 stands. Amends ADR 0002: the tab bar is no longer Hotwire's `HotwireTabBarController`, and tabs no longer wait for their first tap.
+Status: proposed. On 2026-12-17 the Main Operator chose the recommendation on each of the four open points below ("Go with all four recommendations"); preloading comes from the Brief they approved on 2026-12-16. The text awaits their reading. Amends ADR 0003: its bullet "Stored, then shown from the next launch, never live" and its rejected "Live rebuild" give way to this; the rest of ADR 0003 stands. Amends ADR 0002: the tab bar is no longer Hotwire's `HotwireTabBarController`, and tabs no longer wait for their first tap.
 
 On 2026-12-16 the Main Operator asked for all their iOS companion apps to use the Depot-App's tab technique (depot-ios ADRs 0006 to 0010): "I love the way the tabs work and want that all ios apps are using the same technique." Compared point by point:
 
@@ -20,6 +20,8 @@ On 2026-12-16 the Main Operator asked for all their iOS companion apps to use th
 - **Exception: the bridge component stays.** It gives the same outcome as the Depot's page script on `nav.main > a`: every page sends the navigation's links. The Depot chose a script only because it has no JavaScript build (depot-ios ADR 0006); Invoicing has importmap, and its side is built (Handoff #1959).
 - **Exception: symbols come from the web.** A new tab then gets its own symbol with no app update; in the Depot it gets a generic one until one. depot-ios ADR 0007 names a `data-` attribute as its own next step.
 - **Exception: no fixed last tab.** Invoicing has no ☰ pages for a menu to hold, so every page stays in the tab it was opened in (ADR 0002), and up to five web tabs fit the iPhone before iOS's "Mehr" list (`TabList.maxTabs`).
+
+Known edge, untested: a page Turbo restores from its cache (a back pop) shows a preview of the page as it was fetched, and a Stimulus controller connects on a preview too. If the web navigation changed since, `bridge--tabs` may send the old list for a moment, and the bar would drop a newer tab and its pages before the fresh page sends the new list. The stub sends only on `turbo:load` and did not show it (2026-12-17). The Depot-App's script posts on every `turbo:load` and has the same exposure. The fix belongs to Invoicing: its `tabs` controller sends nothing while `<html>` has `data-turbo-preview`.
 
 Rejected:
 - **Keeping the next-launch rule** (ADR 0003): a new link would show only after a restart.
