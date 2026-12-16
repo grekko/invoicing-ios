@@ -47,7 +47,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
    Each payload has `aps.alert.title`, `aps.alert.body`, `aps.sound` `default`, `aps.thread-id` `invoicing`, `aps.interruption-level` `active`, and a relative `path`. The wording in the payload files is an example; the text is Invoicing's. Forget a device on 410, `BadDeviceToken` or `DeviceTokenNotForTopic`; a failed send is logged and never stops the mail.
 6. **The widget endpoint stays as it is.** `GET /api/v1/widget` with `Authorization: Bearer <widget_api.token>` (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`); a change to those fields needs `/api/v2` or this app changing first. The app sends the bearer token only, no Cloudflare service token (`rails-nas-app` `api.md`, rules 6 and 8; Main Operator, 2026-12-14): Access has a Bypass on exactly `/api/v1/widget` and the rest of `/api` stays behind Service Auth. It works under today's Bypass on all of `/api` as well. A 3xx from the host means the Bypass is gone: "Zugang fehlt".
 7. **Token named in `docs/api.md`** (`rails-companion-ios/reference/native-api.md`, "Putting the token on the iPhone", step 1): the Mac's Keychain item `invoicing-widget-api-token` holding `widget_api.token`. No Cloudflare service token.
-8. **Hide the web navigation for the app** (`docs/briefs/handoff-invoicing-native-tabs.md`, from the tab bar of 2026-12-14): `nav.app-nav` is not rendered when the user agent has `native-tabs/`.
+8. **The hidden web navigation drives the tab bar** (`docs/briefs/handoff-invoicing-native-tabs.md`, superseding Proposal #1883; ADR 0003, NT-8, NT-11): for a user agent with `native-tabs/`, `nav.app-nav` is rendered with `hidden`, not removed. Its tab links carry `data-native-tab-icon` (an SF Symbol), and a Stimulus `BridgeComponent` named `tabs` (hotwire-native-bridge, pinned through importmap) sends `connect` with `{"tabs": [{"title", "path", "icon"}]}` in the links' order. The app's user agent ends `native-tabs/1; Hotwire Native iOS; Turbo Native iOS; bridge-components: [tabs]`.
 9. **An Invoicing ADR and glossary terms** for the app: Rechnungen-App, App-Mitteilung, Geräte-Token, pointing to this repo.
 
 ## Open questions, defaulted to the recommendation
@@ -87,10 +87,10 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `widget.unreachable` | Rechnungen nicht erreichbar | widget (RW-5) |
 | `widget.access.missing` | Zugang fehlt | widget (RW-4) |
 | `widget.access.hint` | Tippen › Widget-Zugang | widget (RW-4) |
-| `tab.dashboard` | Dashboard | tab bar (NT-1; the web navigation's own word; approved 2026-12-15) |
-| `tab.customers` | Kunden | tab bar (as the web navigation; approved 2026-12-15) |
-| `tab.invoices` | Rechnungen | tab bar (as the web navigation; approved 2026-12-15) |
-| `tab.settings` | Einstellungen | tab bar (as the web navigation; approved 2026-12-15) |
+| `tab.dashboard` | Dashboard | the built-in Tab list, until Invoicing sends one (NT-1, NT-11; the web navigation's own word; approved 2026-12-15). Once a list is stored, the tab titles are the web navigation's link texts. |
+| `tab.customers` | Kunden | the built-in Tab list (as the web navigation; approved 2026-12-15) |
+| `tab.invoices` | Rechnungen | the built-in Tab list (as the web navigation; approved 2026-12-15) |
+| `tab.settings` | Einstellungen | the built-in Tab list (as the web navigation; approved 2026-12-15) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
 | `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |

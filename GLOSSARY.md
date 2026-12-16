@@ -28,5 +28,10 @@ The APNs device token the Rechnungen-App registers on Invoicing (`POST /native/d
 _Avoid_: push token
 
 **Tab bar**:
-The Rechnungen-App's native bottom bar with one tab per link of Invoicing's main navigation: Dashboard, Kunden, Rechnungen, Einstellungen. Each tab has its own stack of pages; a link to a tab's root page switches to that tab, every other link is pushed in the tab it was tapped in (`docs/spec/native-tabs.md`).
+The Rechnungen-App's native bottom bar with one tab per entry of the Tab list (today Dashboard, Kunden, Rechnungen, Einstellungen). Each tab has its own stack of pages; a link to a tab's root page switches to that tab, every other link is pushed in the tab it was tapped in (`docs/spec/native-tabs.md`).
 _Avoid_: Tab-Leiste, menu, navigation (the web navigation is Invoicing's `nav.app-nav`, hidden in the app)
+
+**Tab list**:
+The ordered tabs (title, path, SF Symbol) of the Tab bar. Invoicing's hidden `nav.app-nav` sends it through the `tabs` bridge component; the app stores the last valid one and builds the Tab bar from it at the next launch, from a built-in list of today's four until one is stored (ADR 0003).
+Code: `TabList`, `TabStore` in `InvoicingKit`; `TabsComponent` in `App/`
+_Avoid_: menu, nav items
