@@ -47,7 +47,7 @@ The app reads one bridge message, component `tabs`, event `connect`, data `{"tab
    ```
    In a browser, and in an app build that doesn't list `tabs`, the component is inert: `shouldLoad` reads the `bridge-components:` list of the user agent. On a cold launch `send` waits for the app's adapter and then sends; the library adds `metadata.url`, which the app checks. `native_test.rb`'s rule "no `<script>` in `<body>`" still holds: this is a Stimulus controller from `<head>`.
 4. **Tests** in `test/integration/native_test.rb` (Proposal #1821 adds the file; create it if that has not landed):
-   - with the user agent above, `GET /` has `nav.app-nav[hidden][data-controller="bridge--tabs"]` with four `a[data-native-tab-icon]`, in order, carrying `chart.bar`, `person.2`, `doc.text`, `gearshape`;
+   - with the user agent above, `GET /` has `nav.app-nav[hidden][data-controller="bridge--tabs"]` with four `a[data-native-tab-icon]`, in order, carrying `chart.bar`, `person.2`, `doc.text`, `gearshape`, the first has `href="/"` (so this test fails before a nav reorder freezes the app's list);
    - with `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []` (no token) and with a browser user agent, `nav.app-nav` is there without `hidden`.
 5. Nothing about the Dashboard's `<title>` changes (#1821 item 3 stands: the native bar shows it).
 
