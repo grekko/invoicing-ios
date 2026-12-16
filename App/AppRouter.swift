@@ -134,7 +134,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A page rendered in `controller`, `landed` as the web view ended up. Only this proves the sign-in (spec AB-9): a
     /// visit that failed (500, no network) also reaches `requestDidFinish`.
     func pageRendered(landed: URL, in controller: UIViewController) {
-        guard let tabBar, AppConfig.destination(of: landed) == .app else { return }
+        guard tabBar != nil, AppConfig.destination(of: landed) == .app else { return }
         // The first load of the server's path configuration ran before any login, so it got a redirect; the cookies
         // are in place now (spec path-configuration.md).
         if !pathConfigurationReloaded {
