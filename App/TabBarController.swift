@@ -49,6 +49,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
                 ?? UITab(title: tab.title, image: nil, identifier: tab.path) { _ in navigator.rootViewController }
             item.title = tab.title
             item.image = UIImage(systemName: tab.icon)
+            // VoiceOver kept the old title of a tab renamed in place (simulator, iOS 27.3); it reads this label.
+            navigator.rootViewController.tabBarItem.accessibilityLabel = tab.title
             return item
         }
         selectedTab = tabs.first { $0.identifier == selected } ?? tabs.first
