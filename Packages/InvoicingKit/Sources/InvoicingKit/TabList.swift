@@ -23,14 +23,15 @@ public struct NativeTab: Codable, Hashable, Sendable {
 /// navigation sends it through the `tabs` bridge component; the app stores it and builds the tab bar from it at the
 /// next launch, from a built-in list until one is stored.
 public struct TabList: Codable, Equatable, Sendable {
-    /// One to five tabs with distinct paths: a sixth would land behind iOS's own "Mehr" list, where its pages don't
-    /// show (depot-ios ADR 0007).
+    /// One to five tabs with distinct paths, the first the Dashboard (`/`): a sixth would land behind iOS's own "Mehr"
+    /// list, where its pages don't show (depot-ios ADR 0007).
     public let tabs: [NativeTab]
 
     public static let maxTabs = 5
 
     public init?(_ tabs: [NativeTab]) {
-        guard (1...Self.maxTabs).contains(tabs.count), Set(tabs.map(\.path)).count == tabs.count else { return nil }
+        guard (1...Self.maxTabs).contains(tabs.count), tabs[0].path == "/",
+              Set(tabs.map(\.path)).count == tabs.count else { return nil }
         self.tabs = tabs
     }
 
@@ -62,8 +63,8 @@ public struct TabList: Codable, Equatable, Sendable {
         self.init(tabs)
     }
 
-    /// Where a page belongs when no other tab's root is above it: the tab of `/`, else the first.
-    public var home: NativeTab { tabs.first { $0.path == "/" } ?? tabs[0] }
+    /// The Dashboard, the first tab: selected at launch, and where a page belongs when no other tab's root is above it.
+    public var home: NativeTab { tabs[0] }
 
     /// The tab whose root `path` is (a query, a fragment or a trailing slash ignored), nil for any other page.
     public func root(of path: String) -> NativeTab? {
@@ -74,9 +75,8 @@ public struct TabList: Codable, Equatable, Sendable {
     /// The tab an entry point from outside the app opens `path` in (NT-6): the tab with the longest root at or above
     /// `path`, every other page (history) in the home tab.
     public func tab(for path: String) -> NativeTab {
-        let bare = Self.bare(path)
-        return tabs.filter { $0.path != "/" && (bare == $0.path || bare.hasPrefix($0.path + "/")) }
-            .max { $0.path.count < $1.path.count } ?? home
+        let root = Self.root(path)
+        return tabs.filter { root == $0.path || root.hasPrefix($0.path + "/") }.max { $0.path.count < $1.path.count } ?? home
     }
 
     /// NT-3: what a visit proposed in the tab `source` becomes. A link to a tab's root page, or a form's answer that
@@ -90,13 +90,8 @@ public struct TabList: Codable, Equatable, Sendable {
 
     /// The path without query, fragment or trailing slash; the bare base URL's empty path is `/`.
     static func root(_ path: String) -> String {
-        var bare = bare(path)
-        if bare.count > 1, bare.hasSuffix("/") { bare.removeLast() }
-        return bare
-    }
-
-    private static func bare(_ path: String) -> String {
-        let bare = String(path.prefix { $0 != "?" && $0 != "#" })
+        var bare = String(path.prefix { $0 != "?" && $0 != "#" })
+        if bare.hasSuffix("/") { bare.removeLast() }
         return bare.isEmpty ? "/" : bare
     }
 }
@@ -115,16 +110,16 @@ public struct TabStore {
     public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
     /// The stored list, or `builtIn` when none is stored or it can't be read.
-    public func load(or builtIn: TabList) -> TabList {
-        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(TabList.self, from: $0) } ?? builtIn
+    public func load(or builtIn: TabList) -> TabList { stored ?? builtIn }
+
+    private var stored: TabList? {
+        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(TabList.self, from: $0) }
     }
 
     /// Stores `list`; true when it differs from the stored one. The tab bar shows it from the next launch.
     @discardableResult
     public func save(_ list: TabList) -> Bool {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        guard let data = try? encoder.encode(list), data != defaults.data(forKey: Self.key) else { return false }
+        guard stored != list, let data = try? JSONEncoder().encode(list) else { return false }
         defaults.set(data, forKey: Self.key)
         return true
     }

@@ -18,16 +18,15 @@ final class TabBarController: HotwireTabBarController {
         super.init(navigatorDelegate: navigatorDelegate, lazyLoadTabs: true)
     }
 
-    /// `homeURL` is where the home tab (the Dashboard) starts: its root, or the root with a query when the Access login
-    /// returned there. The home tab is selected first.
+    /// `homeURL` is where the home tab (the Dashboard, always first) starts: its root, or the root with a query when the
+    /// Access login returned there.
     func load(homeURL: URL? = nil) {
         let tabs = list.tabs.map { tab in
             HotwireTab(id: tab.path, title: tab.title, image: UIImage(systemName: tab.icon),
                        url: tab == list.home ? homeURL ?? startURL(of: tab) : startURL(of: tab))
         }
         hotwireTabs = Dictionary(uniqueKeysWithValues: zip(list.tabs, tabs))
-        load(tabs)  // starts the first tab
-        if list.home != list.tabs[0] { select(list.home) }
+        load(tabs)  // selects and starts the first tab, the home tab
     }
 
     /// The Dashboard starts at the bare base URL, as the single Navigator did.

@@ -49,9 +49,10 @@ TABS = json.loads(os.environ.get("STUB_TABS") or "null") or [
 # The web side of the `tabs` bridge component (hotwire-native-bridge's handshake with the app's bridge.js, without the
 # library): the app's adapter arrives through HotwireNative.web.setAdapter, then each page sends its nav's tab links.
 BRIDGE = """<script>(() => {
-  let adapter, id = 0
+  let adapter, id = 0, sentFor  // the <body> sent for: once per page (Turbo swaps <body>), like a controller's connect
   const send = () => {
-    if (!adapter || !adapter.supportsComponent("tabs")) return
+    if (sentFor === document.body || !adapter || !adapter.supportsComponent("tabs")) return
+    sentFor = document.body
     const tabs = [...document.querySelectorAll("nav.app-nav a[data-native-tab-icon]")].map(a =>
       ({title: a.textContent.trim(), path: a.getAttribute("href"), icon: a.dataset.nativeTabIcon}))
     adapter.receive({id: String(++id), component: "tabs", event: "connect", data: {metadata: {url: location.href}, tabs}})

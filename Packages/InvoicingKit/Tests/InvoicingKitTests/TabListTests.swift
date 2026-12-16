@@ -39,18 +39,24 @@ struct TabListTests {
         #expect(fourTabs.tab(for: path) == tab(root))
     }
 
-    @Test func entryPointsPreferTheLongestRootAndFallBackToTheHomeTab() {
+    @Test func entryPointsPreferTheLongestRoot() {
         let list = TabList([
+            NativeTab(title: "Dashboard", path: "/", icon: "chart.bar"),
             NativeTab(title: "Rechnungen", path: "/invoices", icon: "doc.text"),
             NativeTab(title: "Entwürfe", path: "/invoices/drafts", icon: "pencil"),
-            NativeTab(title: "Dashboard", path: "/", icon: "chart.bar"),
         ])!
         #expect(list.tab(for: "/invoices/drafts/3").path == "/invoices/drafts")
+        #expect(list.tab(for: "/invoices/drafts/").path == "/invoices/drafts")
         #expect(list.tab(for: "/invoices/3").path == "/invoices")
-        #expect(list.home.path == "/")  // the tab of `/`, wherever it stands
         #expect(list.tab(for: "/history").path == "/")
-        let noRoot = TabList([NativeTab(title: "Kunden", path: "/customers", icon: "person.2")])!
-        #expect(noRoot.home.path == "/customers")  // no tab for `/`: the first
+    }
+
+    @Test func theHomeTabIsTheFirstAndIsTheDashboard() {  // NT-1, NT-11
+        #expect(fourTabs.home == tab("/"))
+        let dashboardSecond = [NativeTab(title: "Kunden", path: "/customers", icon: "person.2"),
+                               NativeTab(title: "Dashboard", path: "/", icon: "chart.bar")]
+        #expect(TabList(dashboardSecond) == nil)
+        #expect(TabList([NativeTab(title: "Kunden", path: "/customers", icon: "person.2")]) == nil)  // no `/` at all
     }
 
     /// path, the tab the visit is proposed in, whether that tab's stack is empty, whether a form's answer carries it.
@@ -96,7 +102,7 @@ struct TabListMessageTests {
 
     @Test func absoluteSameOriginLinksBecomePathsAndTitlesAreTrimmed() {
         let list = parse("""
-            {"tabs": [{"title": " Übersicht\\n", "path": "https://invoicing.grekko.de/", "icon": "chart.bar"},
+            {"tabs": [{"title": " Übersicht\\n", "path": "https://invoicing.grekko.de", "icon": "chart.bar"},
                       {"title": "Berichte", "path": "/reports/?year=2026#top", "icon": "chart.pie"}]}
             """)
         #expect(list?.tabs == [NativeTab(title: "Übersicht", path: "/", icon: "chart.bar"),
@@ -104,7 +110,7 @@ struct TabListMessageTests {
     }
 
     @Test func anUnknownSymbolFallsBack() {
-        let list = parse(#"{"tabs": [{"title": "Neu", "path": "/new-area", "icon": "no.such.symbol"}]}"#)
+        let list = parse(#"{"tabs": [{"title": "Neu", "path": "/", "icon": "no.such.symbol"}]}"#)
         #expect(list?.tabs.first?.icon == NativeTab.fallbackIcon)
     }
 
@@ -121,7 +127,9 @@ struct TabListMessageTests {
         #"{"tabs": [{"title": "A", "path": "//evil.example/x", "icon": "chart.bar"}]}"#, // another host
         #"{"tabs": [{"title": "A", "path": "https://evil.example/", "icon": "chart.bar"}]}"#,
         #"{"tabs": [{"title": "A", "path": "http://invoicing.grekko.de/", "icon": "chart.bar"}]}"#,  // another scheme
-        #"{"tabs": [{"title": "A", "path": "/invoices/45/pdf", "icon": "chart.bar"}]}"#, // a file, not a page
+        #"{"tabs": [{"title": "A", "path": "/", "icon": "chart.bar"}, {"title": "B", "path": "/invoices/45/pdf", "icon": "doc.text"}]}"#,  // a file, not a page
+        #"{"tabs": [{"title": "A", "path": "/", "icon": "chart.bar"}, {"title": "B", "path": "/cdn-cgi/access/login", "icon": "doc.text"}]}"#,  // the Access login
+        #"{"tabs": [{"title": "K", "path": "/customers", "icon": "person.2"}, {"title": "D", "path": "/", "icon": "chart.bar"}]}"#,  // the Dashboard not first
         #"{"tabs": [{"title": "A", "path": "/", "icon": ""}]}"#,                         // no icon
         #"{"tabs": [{"title": "A", "path": "/"}]}"#,
         #"{"tabs": [{"title": "A", "path": "/", "icon": "chart.bar"}, {"title": "B", "path": "/?x=1", "icon": "chart.bar"}]}"#,  // the same path twice
@@ -132,7 +140,7 @@ struct TabListMessageTests {
     }
 
     @Test func atMostFiveTabs() {  // a sixth would land behind iOS's own "Mehr" list (depot-ios ADR 0007)
-        let tabs = (1...6).map { #"{"title": "T\#($0)", "path": "/t\#($0)", "icon": "doc.text"}"# }
+        let tabs = (1...6).map { #"{"title": "T\#($0)", "path": "/\#($0 == 1 ? "" : "t\($0)")", "icon": "doc.text"}"# }
         #expect(parse(#"{"tabs": [\#(tabs.prefix(5).joined(separator: ","))]}"#)?.tabs.count == 5)
         #expect(parse(#"{"tabs": [\#(tabs.joined(separator: ","))]}"#) == nil)
     }
@@ -148,5 +156,11 @@ struct TabListMessageTests {
         #expect(TabStore(defaults: defaults).load(or: fourTabs) == five)
         defaults.set(Data("garbage".utf8), forKey: TabStore.key)
         #expect(store.load(or: fourTabs) == fourTabs)  // unreadable: the built-in list
+        for invalid in [#"{"tabs": []}"#,
+                        #"{"tabs": [{"title": "A", "path": "/", "icon": "a"}, {"title": "B", "path": "/", "icon": "b"}]}"#,
+                        #"{"tabs": [{"title": "K", "path": "/customers", "icon": "person.2"}]}"#] {
+            defaults.set(Data(invalid.utf8), forKey: TabStore.key)
+            #expect(store.load(or: fourTabs) == fourTabs, "\(invalid)")  // readable but no valid list: the built-in list
+        }
     }
 }

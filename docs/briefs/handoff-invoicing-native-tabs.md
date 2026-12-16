@@ -12,9 +12,9 @@ The new build's user agent (read from a request, 2026-12-16):
 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Rechnungen-App; app-version: 1.0; native-tabs/1; Hotwire Native iOS; Turbo Native iOS; bridge-components: [tabs]
 ```
 
-Build 41, the one the Main Operator tested, sends the same with `bridge-components: []`. It has `native-tabs/1` too, because the token came in the same commit as the tab bar.
+Match on the `native-tabs/` token only, never on this whole string: the part before `Rechnungen-App` differs by device and iOS version. Build 41, the one the Main Operator tested, sends the same with `bridge-components: []`. It has `native-tabs/1` too, because the token came in the same commit as the tab bar.
 
-The app reads one bridge message, component `tabs`, event `connect`, data `{"tabs": [{"title": "Dashboard", "path": "/", "icon": "chart.bar"}, …]}`, in the links' order. It ignores the whole list when it is empty or has more than five tabs. It also ignores it when any tab lacks a title, a path on Invoicing's own origin (relative is fine) or an icon, or when two tabs share a path. An SF Symbol the iPhone doesn't know shows a generic icon.
+The app reads one bridge message, component `tabs`, event `connect`, data `{"tabs": [{"title": "Dashboard", "path": "/", "icon": "chart.bar"}, …]}`, in the links' order. **The Dashboard link (`/`) must stay the first tab link**: a list that starts with any other link is ignored, and the app keeps its last list until the Dashboard is first again (invoicing-ios ADR 0003). It also ignores the whole list when it is empty or has more than five tabs. It also ignores it when any tab lacks a title, a path on Invoicing's own origin (relative is fine) or an icon, or when two tabs share a path. An SF Symbol the iPhone doesn't know shows a generic icon.
 
 ## Work
 1. **Add the bridge library.** Invoicing has no `@hotwired/hotwire-native-bridge` today (`config/importmap.rb` pins only Turbo and Stimulus), and Proposal #1821 (`handoff-invoicing-native.md`) does not add it. Run `bin/importmap pin @hotwired/hotwire-native-bridge`; it needs `@hotwired/stimulus`, which is pinned already. Precedent: `grekko.command-center` vendors it the same way (`vendor/javascript/@hotwired--hotwire-native-bridge.js`).
