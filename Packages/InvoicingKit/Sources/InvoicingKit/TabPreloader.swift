@@ -1,7 +1,7 @@
 /// Preloads the other tabs' root pages one at a time, in tab order, once a signed-in page has rendered and the
 /// selected tab's page has rendered or failed (spec NT-13, ADR 0004; as depot-ios's `TabPreloader`, its ADR 0009).
 /// Tabs are named by their path. A tab that already has a page (the selected one, one a route or a tap started, or one
-/// already preloaded) is skipped.
+/// already preloaded) is skipped; a tab a new Tab list adds preloads too.
 public struct TabPreloader: Equatable, Sendable {
     /// Tabs whose page has rendered signed in.
     private var rendered: Set<String> = []
@@ -37,6 +37,9 @@ public struct TabPreloader: Equatable, Sendable {
     /// App-Mitteilung is `holding` to be routed (its tab would load twice), a preload is running, or every tab has a
     /// page or was tried.
     public mutating func next(tabs: [String], selected: String, loaded: Set<String>, holding: Bool = false) -> String? {
+        // The tab bar rebuilt with a new Tab list: a dropped tab is no longer in flight, and one added again is new.
+        attempted.formIntersection(tabs)
+        if let current = inFlight, !tabs.contains(current) { inFlight = nil }
         guard !rendered.isEmpty, rendered.contains(selected) || settled.contains(selected), !holding, inFlight == nil,
               let tab = tabs.first(where: { !loaded.contains($0) && !attempted.contains($0) }) else { return nil }
         inFlight = tab

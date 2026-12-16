@@ -16,6 +16,7 @@
   has `native-tabs/` (on POST answers too). STUB_TABS (a JSON list of [title, path, icon]) replaces the four links,
   e.g. '[["Übersicht","/","chart.bar"],["Kunden","/customers","person.2"],["Rechnungen","/invoices","doc.text"],
   ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
+  STUB_TABS_FILE names a file holding such a list, read at every page, so the list can change while the app runs.
 - Behind Access, HTTP Basic Auth (user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD) as in Invoicing's
   ApplicationController: a success sets the `invoicing_auth` cookie, which then replaces the header.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
@@ -43,6 +44,14 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
     sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
     + sorted(glob.glob(os.path.expanduser(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
+def tabs():
+    path = os.environ.get("STUB_TABS_FILE")
+    if path and os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    return TABS
+
+
 TABS = json.loads(os.environ.get("STUB_TABS") or "null") or [
     ["Dashboard", "/", "chart.bar"], ["Kunden", "/customers", "person.2"], ["Rechnungen", "/invoices", "doc.text"],
     ["Einstellungen", "/settings", "gearshape"]]
@@ -98,7 +107,7 @@ def page(title, body, turbo=True):
     flash.clear()
     script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE if turbo else ""
     hidden = " hidden" if os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "") else ""
-    links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in TABS)
+    links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in tabs())
     nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>

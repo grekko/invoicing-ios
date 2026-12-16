@@ -97,4 +97,21 @@ struct TabPreloaderTests {
         preloader.visitFailed(in: "/invoices")
         #expect(preloader.next(tabs: tabs, selected: "/invoices", loaded: ["/", "/invoices"]) == "/customers")
     }
+
+    /// The tab bar rebuilt with a new Tab list: a new tab preloads, a kept one isn't loaded again, and dropping the
+    /// tab in flight lets the rest go on.
+    @Test func followsAChangedTabList() {
+        var preloader = TabPreloader()
+        preloader.pageRendered(in: "/")
+        #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == "/customers")
+        let withoutCustomers = ["/", "/invoices", "/settings"]
+        #expect(preloader.next(tabs: withoutCustomers, selected: "/", loaded: ["/"]) == "/invoices")
+        preloader.pageRendered(in: "/invoices")
+        #expect(preloader.next(tabs: withoutCustomers, selected: "/", loaded: ["/", "/invoices"]) == "/settings")
+        preloader.pageRendered(in: "/settings")
+        let added = ["/", "/customers", "/invoices", "/settings", "/reports"]
+        #expect(preloader.next(tabs: added, selected: "/", loaded: ["/", "/invoices", "/settings"]) == "/customers")
+        preloader.pageRendered(in: "/customers")
+        #expect(preloader.next(tabs: added, selected: "/", loaded: ["/", "/customers", "/invoices", "/settings"]) == "/reports")
+    }
 }

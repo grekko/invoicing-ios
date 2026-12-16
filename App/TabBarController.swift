@@ -2,31 +2,56 @@ import InvoicingKit
 @preconcurrency import HotwireNative
 import UIKit
 
-/// The tab bar (spec native-tabs.md, ADRs 0002 and 0003): one Navigator per tab of the Tab list it was built with, so
-/// a tab keeps its own stack while another shows. The list is fixed for this tab bar's life: one Invoicing sends later
-/// shows from the next launch. Only the first tab loads at launch, so only it meets the Access and Basic Auth
-/// challenges; the others load when first selected, or when the router preloads them (ADR 0004).
+/// The tab bar (spec native-tabs.md, ADRs 0002 to 0004): one Navigator per tab of the Tab list, so a tab keeps its own
+/// stack while another shows. A new Tab list rebuilds it at once (`update`): a tab whose path stays keeps its Navigator
+/// and pages. Only the first tab loads at launch, so only it meets the Access and Basic Auth challenges; the others
+/// load when first selected, or when the router preloads them. Not Hotwire's `HotwireTabBarController`: its `load`
+/// makes every Navigator anew, which would lose every tab's pages (ADR 0004, as depot-ios ADR 0007).
 @MainActor
-final class TabBarController: HotwireTabBarController {
-    let list: TabList
-    private var hotwireTabs: [NativeTab: HotwireTab] = [:]
+final class TabBarController: UITabBarController, UITabBarControllerDelegate {
+    private(set) var list: TabList
+    private var navigators: [String: Navigator] = [:]  // by the tab's path
+    private unowned let navigatorDelegate: NavigatorDelegate
     /// Set while `showRoot` routes a tab's root page: that visit is the answer to a root link, not another one.
     private(set) var isReplacingRoot = false
 
-    init(list: TabList, navigatorDelegate: NavigatorDelegate) {
-        self.list = list
-        super.init(navigatorDelegate: navigatorDelegate, lazyLoadTabs: true)
-    }
-
     /// `homeURL` is where the home tab (the Dashboard, always first) starts: its root, or the root with a query when the
     /// Access login returned there.
-    func load(homeURL: URL? = nil) {
-        let tabs = list.tabs.map { tab in
-            HotwireTab(id: tab.path, title: tab.title, image: UIImage(systemName: tab.icon),
-                       url: tab == list.home ? homeURL ?? startURL(of: tab) : startURL(of: tab))
+    init(list: TabList, homeURL: URL? = nil, navigatorDelegate: NavigatorDelegate) {
+        self.list = list
+        self.navigatorDelegate = navigatorDelegate
+        super.init(nibName: nil, bundle: nil)
+        update(list, homeURL: homeURL)
+        delegate = self
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Shows `list`. A tab whose path stays keeps its Navigator, its pages and its selection; a new tab gets a Navigator
+    /// that loads when first selected or preloaded; when the selected tab is gone the home tab is selected. The caller
+    /// starts the selected tab (`startSelected`).
+    func update(_ list: TabList, homeURL: URL? = nil) {
+        let selected = selectedTab?.identifier
+        self.list = list
+        navigators = Dictionary(uniqueKeysWithValues: list.tabs.map { tab in
+            (tab.path, navigators[tab.path] ?? Navigator(
+                configuration: .init(name: tab.path, startLocation: tab == list.home ? homeURL ?? startURL(of: tab) : startURL(of: tab)),
+                delegate: navigatorDelegate))
+        })
+        delegate = nil  // UIKit reports a selection while the tabs change: no tab starts before the router has routed
+        defer { delegate = self }
+        tabs = list.tabs.map { tab in
+            let navigator = navigators[tab.path]!
+            let item = tabs.first { $0.identifier == tab.path }
+                ?? UITab(title: tab.title, image: nil, identifier: tab.path) { _ in navigator.rootViewController }
+            item.title = tab.title
+            item.image = UIImage(systemName: tab.icon)
+            return item
         }
-        hotwireTabs = Dictionary(uniqueKeysWithValues: zip(list.tabs, tabs))
-        load(tabs)  // selects and starts the first tab, the home tab
+        selectedTab = tabs.first { $0.identifier == selected } ?? tabs.first
     }
 
     /// The Dashboard starts at the bare base URL, as the single Navigator did.
@@ -36,24 +61,31 @@ final class TabBarController: HotwireTabBarController {
 
     /// The Navigator whose stack holds `controller`.
     func navigator(holding controller: UIViewController) -> Navigator? {
-        list.tabs.compactMap { navigator($0) }.first { $0.rootViewController.viewControllers.contains(controller) }
-    }
-
-    /// The paths of the tabs that have a page (shown, routed or preloading).
-    var loadedPaths: Set<String> {
-        Set(list.tabs.filter { !(navigator($0)?.rootViewController.viewControllers.isEmpty ?? true) }.map(\.path))
-    }
-
-    /// Starts the tab `path` at its root, unless it has a page already (a preload, ADR 0004).
-    func start(_ path: String) {
-        list.tabs.first { $0.path == path }.flatMap { navigator($0) }?.start()
+        navigators.values.first { $0.rootViewController.viewControllers.contains(controller) }
     }
 
     var selectedNativeTab: NativeTab { list.tabs.first { $0.path == selectedTab?.identifier } ?? list.home }
 
-    func navigator(_ tab: NativeTab) -> Navigator? { hotwireTabs[tab].flatMap { navigator(for: $0) } }
+    var activeNavigator: Navigator { navigator(selectedNativeTab)! }
 
-    func tab(of navigator: Navigator) -> NativeTab? { list.tabs.first { self.navigator($0) === navigator } }
+    func navigator(_ tab: NativeTab) -> Navigator? { navigators[tab.path] }
+
+    func tab(of navigator: Navigator) -> NativeTab? { list.tabs.first { navigators[$0.path] === navigator } }
+
+    /// The paths of the tabs that have a page (shown, routed or preloading).
+    var loadedPaths: Set<String> {
+        Set(navigators.filter { !$0.value.rootViewController.viewControllers.isEmpty }.keys)
+    }
+
+    /// Starts the tab `path` at its root, unless it has a page already (a preload, ADR 0004).
+    func start(_ path: String) {
+        navigators[path]?.start()
+    }
+
+    /// Starts the selected tab at its root, unless it has a page already.
+    func startSelected() {
+        start(selectedNativeTab.path)
+    }
 
     /// An entry point from outside the app (NT-6): its tab, then the page pushed there; a tab's root page replaces it.
     func show(_ url: URL) {
@@ -84,13 +116,16 @@ final class TabBarController: HotwireTabBarController {
 
     private func select(_ tab: NativeTab) {
         selectedTab = tabs.first { $0.identifier == tab.path }
-        navigator(tab)?.start()  // only loads a tab that never did
+        startSelected()  // only loads a tab that never did
     }
 
     // MARK: UITabBarControllerDelegate
 
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        startSelected()
+    }
+
     /// NT-2: the selected tab tapped again pops its stack to the root, or scrolls the root to the top.
-    @objc(tabBarController:shouldSelectTab:)
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         guard tab.identifier == selectedNativeTab.path, let navigator = navigator(selectedNativeTab) else { return true }
         let stack = navigator.rootViewController

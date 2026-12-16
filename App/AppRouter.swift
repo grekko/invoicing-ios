@@ -27,21 +27,29 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         start(at: AppConfig.base)
     }
 
-    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), then `url` in its
-    /// tab unless that is the home tab's own start.
+    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), from the stored Tab
+    /// list, then `url` in its tab unless that is the home tab's own start.
     private func start(at url: URL) {
-        // The stored Tab list, read only here: no Navigator of an earlier tab bar is left to tear down (ADR 0003).
         let list = TabStore().load(or: .builtIn)
         preloader = TabPreloader()
-        let tabBar = TabBarController(list: list, navigatorDelegate: self)
+        let isHome = list.root(of: url.path()) == list.home
+        let tabBar = TabBarController(list: list, homeURL: isHome ? url : nil, navigatorDelegate: self)
         self.tabBar = tabBar
         window?.rootViewController = tabBar
-        if list.root(of: url.path()) == list.home {
-            tabBar.load(homeURL: url)
-        } else {
-            tabBar.load()
-            tabBar.show(url)
+        tabBar.startSelected()
+        if !isHome { tabBar.show(url) }
+    }
+
+    /// A valid Tab list from Invoicing's hidden web navigation (NT-11, NT-12): stored when it is new, and the tab bar on
+    /// screen rebuilt at once when it differs, keeping the tabs that stay with their pages (ADR 0004).
+    func tabsArrived(_ list: TabList) {
+        if TabStore().save(list) {
+            log.info("tabs: new Tab list stored: \(list.tabs.map(\.path), privacy: .public)")
         }
+        guard let tabBar, tabBar.list != list else { return }
+        tabBar.update(list)
+        tabBar.startSelected()  // the home tab, when the selected one is gone
+        preloadNext()  // a new tab preloads
     }
 
     /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login or the
