@@ -46,6 +46,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return webView
         }
         Hotwire.config.defaultViewController = { url in MainActor.assumeIsolated { PageViewController(url: url) } }
+        Hotwire.config.defaultNavigationController = { MainActor.assumeIsolated { PageStack() } }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         loadPathConfiguration()
     }
@@ -56,5 +57,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
             .server(AppConfig.base.appending(path: "native/path_configuration/ios.json")),
         ])
+    }
+}
+
+/// Every Navigator's stack. Hotwire calls `dismiss` on a tab's stack at every visit, meaning a modal of its own, and
+/// UIKit hands the call to whoever presents: a tab preloading in the background closed Widget-Zugang over the tab bar
+/// (ADR 0004, as depot-ios ADR 0010). So a stack closes only a Hotwire modal; the app closes its own sheets itself.
+final class PageStack: HotwireNavigationController {
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        guard presentedViewController is HotwireNavigationController else {
+            completion?()
+            return
+        }
+        super.dismiss(animated: flag, completion: completion)
     }
 }

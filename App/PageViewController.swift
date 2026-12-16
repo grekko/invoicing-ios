@@ -24,6 +24,6 @@ final class PageViewController: HotwireWebViewController {
 
     override func visitableDidRender() {
         super.visitableDidRender()
-        if let landed = visitableView.webView?.url { AppRouter.shared.pageRendered(landed: landed) }
+        if let landed = visitableView.webView?.url { AppRouter.shared.pageRendered(landed: landed, in: self) }
     }
 }

@@ -42,6 +42,9 @@ public struct HeldTarget: Equatable, Sendable {
 
     public init() {}
 
+    /// Held and not routed yet: it opens once a page has loaded.
+    public var waiting: Bool { url != nil && !isRouted }
+
     public mutating func hold(_ url: URL) {
         self.url = url
         isRouted = false

@@ -4,8 +4,8 @@ import UIKit
 
 /// The tab bar (spec native-tabs.md, ADRs 0002 and 0003): one Navigator per tab of the Tab list it was built with, so
 /// a tab keeps its own stack while another shows. The list is fixed for this tab bar's life: one Invoicing sends later
-/// shows from the next launch. Tabs load when first selected, so only the first meets the Access and Basic Auth
-/// challenges at launch.
+/// shows from the next launch. Only the first tab loads at launch, so only it meets the Access and Basic Auth
+/// challenges; the others load when first selected, or when the router preloads them (ADR 0004).
 @MainActor
 final class TabBarController: HotwireTabBarController {
     let list: TabList
@@ -37,6 +37,16 @@ final class TabBarController: HotwireTabBarController {
     /// The Navigator whose stack holds `controller`.
     func navigator(holding controller: UIViewController) -> Navigator? {
         list.tabs.compactMap { navigator($0) }.first { $0.rootViewController.viewControllers.contains(controller) }
+    }
+
+    /// The paths of the tabs that have a page (shown, routed or preloading).
+    var loadedPaths: Set<String> {
+        Set(list.tabs.filter { !(navigator($0)?.rootViewController.viewControllers.isEmpty ?? true) }.map(\.path))
+    }
+
+    /// Starts the tab `path` at its root, unless it has a page already (a preload, ADR 0004).
+    func start(_ path: String) {
+        list.tabs.first { $0.path == path }.flatMap { navigator($0) }?.start()
     }
 
     var selectedNativeTab: NativeTab { list.tabs.first { $0.path == selectedTab?.identifier } ?? list.home }
