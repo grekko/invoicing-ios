@@ -1,6 +1,6 @@
 # The Tab list comes from Invoicing's hidden web navigation, applied at the next launch
 
-Status: proposed 2026-12-16. Amends ADR 0002: its bullets "Fixed tabs, not read from the page" and "The web navigation must not show twice" give way to this; the rest of ADR 0002 stands (one Navigator per tab, only a tab's root page switches tabs, a root link replaces the root, the bar stays on pushed pages, the Access login above the tabs).
+Status: accepted 2026-12-16 by the Main Operator, as written, with the glossary terms Tab list and Tab bar. Amends ADR 0002: its bullets "Fixed tabs, not read from the page" and "The web navigation must not show twice" give way to this; the rest of ADR 0002 stands (one Navigator per tab, only a tab's root page switches tabs, a root link replaces the root, the bar stays on pushed pages, the Access login above the tabs).
 
 The Main Operator, 2026-12-16, after testing build 41: "now the top navigation (when loaded in the iOS app) can be omitted, right? Also: make sure that the (then-hidden) top-navigation is the source of truth for the tabbar." ADR 0002 fixed the four tabs in the app and asked Invoicing to drop `nav.app-nav` for the app (Proposal #1883). With the nav gone the app could never learn of a renamed or new link. Now the nav stays in every page, hidden for the app, and drives the tab bar.
 
