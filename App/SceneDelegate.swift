@@ -36,6 +36,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private static func configureHotwire() {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        Hotwire.registerBridgeComponents([TabsComponent.self])  // before any web view: its user agent names them
         Hotwire.config.applicationUserAgentPrefix = NativeAPI.userAgentPrefix(version: version)
         Hotwire.config.makeCustomWebView = { configuration in
             let webView = WKWebView(frame: .zero, configuration: configuration)

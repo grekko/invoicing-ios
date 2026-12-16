@@ -26,14 +26,16 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         start(at: AppConfig.base)
     }
 
-    /// A fresh tab bar on the Dashboard: at launch and after the Access login (NT-7), then `url` in its tab unless that
-    /// is the Dashboard's own start.
+    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), then `url` in its
+    /// tab unless that is the home tab's own start.
     private func start(at url: URL) {
-        let tabBar = TabBarController(navigatorDelegate: self)
+        // The stored Tab list, read only here: no Navigator of an earlier tab bar is left to tear down (ADR 0003).
+        let list = TabStore().load(or: .builtIn)
+        let tabBar = TabBarController(list: list, navigatorDelegate: self)
         self.tabBar = tabBar
         window?.rootViewController = tabBar
-        if TabArea.root(of: url.path()) == .dashboard {
-            tabBar.load(dashboardURL: url)
+        if list.root(of: url.path()) == list.home {
+            tabBar.load(homeURL: url)
         } else {
             tabBar.load()
             tabBar.show(url)
@@ -143,14 +145,14 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// Every page is a `PageViewController` (`Hotwire.config.defaultViewController`); Hotwire pushes links and
     /// replaces the page for a redirect back to it (spec AB-6).
     /// A link or a form's answer that goes to a tab's root page switches to that tab and shows it there; every other
-    /// visit is a push in the tab it was proposed in (`TabArea.visit`, NT-2, NT-3).
+    /// visit is a push in the tab it was proposed in (`TabList.visit`, NT-2, NT-3), by the tab bar's own Tab list.
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-        guard let tabBar, !tabBar.isReplacingRoot, let source = tabBar.area(of: navigator),
-              case .showRoot(let area, let popSource) = TabArea.visit(
+        guard let tabBar, !tabBar.isReplacingRoot, let source = tabBar.tab(of: navigator),
+              case .showRoot(let tab, let popSource) = tabBar.list.visit(
                 path: proposal.url.path(), from: source, stackEmpty: navigator.rootViewController.viewControllers.isEmpty,
                 isFormAnswer: proposal.options.response != nil)
         else { return .accept }
-        tabBar.showRoot(proposal.url, in: area, response: proposal.options.response)
+        tabBar.showRoot(proposal.url, in: tab, response: proposal.options.response)
         if popSource { navigator.rootViewController.popToRootViewController(animated: false) }
         return .reject
     }

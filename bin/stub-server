@@ -9,8 +9,13 @@
   has no PDF and redirects back with Invoicing's flash), its edit form `/invoices/<id>/edit` (saves with a redirect and
   a flash, after SUBMIT_DELAY seconds, default 1), Einstellungen `/settings`, a mite link to another host, a "Kaputt"
   link to `/kaputt` (500 on every other request, healed by "Erneut versuchen"), and the /native/* endpoints of the
-  contract (204, 415 without JSON). With STUB_HIDE_NAV=1 it hides the web nav for an app whose user agent has
-  `native-tabs/` (on POST answers too; the Rails half of docs/briefs/handoff-invoicing-native-tabs.md). PAGE_DELAY (seconds, default 0) slows every page and file.
+  contract (204, 415 without JSON). PAGE_DELAY (seconds, default 0) slows every page and file.
+- The web nav's tab links carry `data-native-tab-icon`, and every page sends them to the app as the `tabs` bridge
+  component's `connect` message, as hotwire-native-bridge would (the Rails half of
+  docs/briefs/handoff-invoicing-native-tabs.md). With STUB_HIDE_NAV=1 the nav is `hidden` for an app whose user agent
+  has `native-tabs/` (on POST answers too). STUB_TABS (a JSON list of [title, path, icon]) replaces the four links,
+  e.g. '[["Übersicht","/","chart.bar"],["Kunden","/customers","person.2"],["Rechnungen","/invoices","doc.text"],
+  ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
 - Behind Access, HTTP Basic Auth (user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD) as in Invoicing's
   ApplicationController: a success sets the `invoicing_auth` cookie, which then replaces the header.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
@@ -21,7 +26,7 @@
   STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
 - GET /__logout drops every Access token, GET /__basic_logout every invoicing_auth cookie.
 
-Every request is logged, /native/* with its body, /api/* with which auth headers came (never their values).
+Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
 import base64, glob, json, os, secrets, sys, threading, time
@@ -38,7 +43,25 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
     sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
     + sorted(glob.glob(os.path.expanduser(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
-tokens, auth_cookies, flash = set(), set(), []
+TABS = json.loads(os.environ.get("STUB_TABS") or "null") or [
+    ["Dashboard", "/", "chart.bar"], ["Kunden", "/customers", "person.2"], ["Rechnungen", "/invoices", "doc.text"],
+    ["Einstellungen", "/settings", "gearshape"]]
+# The web side of the `tabs` bridge component (hotwire-native-bridge's handshake with the app's bridge.js, without the
+# library): the app's adapter arrives through HotwireNative.web.setAdapter, then each page sends its nav's tab links.
+BRIDGE = """<script>(() => {
+  let adapter, id = 0, sentFor  // the <body> sent for: once per page (Turbo swaps <body>), like a controller's connect
+  const send = () => {
+    if (sentFor === document.body || !adapter || !adapter.supportsComponent("tabs")) return
+    sentFor = document.body
+    const tabs = [...document.querySelectorAll("nav.app-nav a[data-native-tab-icon]")].map(a =>
+      ({title: a.textContent.trim(), path: a.getAttribute("href"), icon: a.dataset.nativeTabIcon}))
+    adapter.receive({id: String(++id), component: "tabs", event: "connect", data: {metadata: {url: location.href}, tabs}})
+  }
+  window.HotwireNative = {web: {setAdapter(a) { adapter = a; send() }, adapterDidUpdateSupportedComponents: send, receive() {}}}
+  document.addEventListener("turbo:load", send)
+  document.dispatchEvent(new Event("web-bridge:ready"))
+})()</script>"""
+tokens, auth_cookies, flash, agents = set(), set(), [], set()
 request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
 INVOICES = {42: ("RE-202611-01", "Beispiel Software GmbH & Co. KG", "2.000,00 €", "überfällig seit 34 Tagen"),
@@ -73,11 +96,10 @@ def page(title, body, turbo=True):
     time.sleep(float(os.environ.get("PAGE_DELAY", 0)))
     notices = "".join(f'<div role="alert">{n}</div>' for n in flash)
     flash.clear()
-    script = '<script type="module" src="/turbo.min.js"></script>' if turbo else ""
-    native_tabs = os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "")
-    nav = ('<nav class="app-nav"><strong><a href="/">Rechnungssystem</a></strong> '
-           '<a href="/">Dashboard</a> · <a href="/customers">Kunden</a> · <a href="/invoices">Rechnungen</a> · '
-           '<a href="/settings">Einstellungen</a></nav>') if turbo and not native_tabs else ""
+    script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE if turbo else ""
+    hidden = " hidden" if os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "") else ""
+    links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in TABS)
+    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
@@ -138,8 +160,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(401)
         self.send(200, open(WIDGET_PAYLOAD, "rb").read(), "application/json; charset=utf-8")
 
-    def do_GET(self):
+    def note_agent(self):
         request.agent = self.headers.get("User-Agent", "")
+        if request.agent not in agents:
+            agents.add(request.agent)
+            print(f"  user agent: {request.agent}", flush=True)
+
+    def do_GET(self):
+        self.note_agent()
         url = urlparse(self.path)
         query = parse_qs(url.query)
         if self.headers.get("Host", "").startswith("127.0.0.1"):  # Cloudflare Access
@@ -181,6 +209,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/customers/1":
             return self.send(200, page("Kunde Acme GmbH", '<p><a href="/invoices/45">RE-202611-03</a> · '
                                        '<a href="/customers">← Alle Kunden</a></p>' + "<p>Zeile</p>" * 30).encode(), headers=headers)
+        if url.path == "/reports":
+            return self.send(200, page("Berichte", "<p>Umsatz 2026</p>").encode(), headers=headers)
         if url.path == "/settings":
             return self.send(200, page("Einstellungen", '<p>Stammdaten</p><form method="post" action="/settings">'
                                        '<button>Speichern</button></form>').encode(), headers=headers)
@@ -215,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, page("Nicht gefunden", "").encode(), headers=headers)
 
     def do_POST(self):
-        request.agent = self.headers.get("User-Agent", "")
+        self.note_agent()
         url = urlparse(self.path)
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.headers.get("Host", "").startswith("127.0.0.1") and url.path == "/cdn-cgi/access/pin":
