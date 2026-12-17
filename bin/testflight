@@ -65,10 +65,11 @@ EOF
   echo 'struct Widget {}' > "$t/repo/Widget/Widget.swift"
   echo 'struct Tests {}' > "$t/repo/Tests/Tests.swift"
   # Each fake logs its call; the gate fails when $t/gate-fails exists.
-  for tool in xcodegen xcodebuild security; do
+  for tool in xcodegen security; do
     printf '#!/bin/sh\necho "%s $*" >> "%s/calls"\n' "$tool" "$t" > "$t/shims/$tool"
   done
-  echo 'case "$*:$PATH" in *-exportArchive*/opt/homebrew*) echo homebrew-in-export >> "'"$t"'/calls";; esac' >> "$t/shims/xcodebuild"
+  # The xcodebuild fake also records the first PATH entry of each call (G-XC-14).
+  printf '#!/bin/sh\necho "xcodebuild $*" >> "%s/calls"\ncase "$*" in *-exportArchive*) echo "export ${PATH%%%%:*}" >> "%s/paths";; *) echo "archive ${PATH%%%%:*}" >> "%s/paths";; esac\n' "$t" "$t" "$t" > "$t/shims/xcodebuild"
   # The tests run with HOME in $t/home, where a mise shim of ruby refuses to run: this one runs it with the real HOME.
   real_ruby=$(command -v ruby)
   printf '#!/bin/sh\nHOME="%s" exec "%s" "$@"\n' "$HOME" "$real_ruby" > "$t/shims/ruby"
@@ -82,7 +83,7 @@ EOF
   git -C "$t/repo" -c user.name=t -c user.email=t@example.com commit -qm one
   git -C "$t/repo" -c user.name=t -c user.email=t@example.com commit -qm two --allow-empty
   check() { if eval "$2"; then echo "ok  $1"; else echo "FAILED  $1"; sed 's/^/    /' "$t/calls" 2>/dev/null; sed 's/^/    /' "$t/out" 2>/dev/null; fail=1; fi; }
-  tf() { rm -f "$t/calls"; (cd "$t/repo" && HOME="$t/home" PATH="$t/shims:$PATH:/opt/homebrew/bin" bin/testflight "$@") > "$t/out" 2>&1; }
+  tf() { rm -f "$t/calls" "$t/paths"; (cd "$t/repo" && HOME="$t/home" PATH="$t/shims:$PATH" bin/testflight "$@") > "$t/out" 2>&1; }
 
   unset XCODEBUILD_JOBS ASC_KEYCHAIN
   tf && code=0 || code=$?
@@ -99,7 +100,7 @@ EOF
   steps() { sed -En 's/^xcodebuild .* archive$/archive/p; s/^xcodebuild .*-exportArchive.*/export/p; s/^release-gate /gate /p' "$t/calls" | tr '\n' '|'; }
   check "archive, then the gate on that archive, then export" '[ "$(steps)" = "archive|gate build/testflight/Fake.xcarchive|export|" ]'
   check "the archive runs with -jobs 5, the export without -jobs" 'grep -q "^xcodebuild .*-jobs 5 .* archive$" "$t/calls" && ! grep -q "exportArchive.*-jobs" "$t/calls"'
-  check "the export runs without Homebrew on PATH" '! grep -q homebrew-in-export "$t/calls"'
+  check "the export runs with /usr/bin first on PATH (Homebrew's rsync breaks it), the archive keeps PATH" 'grep -qx "archive $t/shims" "$t/paths" && grep -qx "export /usr/bin" "$t/paths"'
   XCODEBUILD_JOBS=3 tf || true
   check "XCODEBUILD_JOBS sets -jobs" 'grep -q "^xcodebuild .*-jobs 3 .* archive$" "$t/calls"'
   check "keychain unlocked with the config's password" 'grep -q "^security unlock-keychain -p pw " "$t/calls"'
@@ -149,6 +150,14 @@ EOF
   fi
   git -C "$t/repo" reset -q --hard HEAD~1
 
+  tf --help && code=0 || code=$?
+  check "--help prints usage, exits 0, runs nothing" '[ $code -eq 0 ] && [ -s "$t/out" ] && [ ! -e "$t/calls" ]'
+  tf --no-such-option && code=0 || code=$?
+  check "an unknown option exits 2, runs nothing" '[ $code -eq 2 ] && [ ! -e "$t/calls" ]'
+  tf --export --help && code=0 || code=$?
+  check "--export --help exits 2, runs nothing" '[ $code -eq 2 ] && [ ! -e "$t/calls" ]'
+  tf help && code=0 || code=$?
+  check "a bare word exits 2, runs nothing" '[ $code -eq 2 ] && [ ! -e "$t/calls" ]'
   # The keychain: ASC_KEYCHAIN (environment, then config; a full path or a name under signing/), else <name>.keychain-db,
   # else the only *.keychain-db, else an error naming ASC_KEYCHAIN.
   signing=$t/home/.appstoreconnect/signing
@@ -181,6 +190,12 @@ EOF
   [ $fail -eq 0 ] || exit 1
   echo "self-test OK"
 }
+case "${1:-}" in # before anything runs: an unknown option must never start the real work
+  --help|-h) sed -n '2,/^set -/{/^set -/!p;}' "$0"; exit 0 ;;
+  --self-test|--export|"") ;;
+  *) echo "$0: unexpected argument $1; see --help" >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { echo "$0: unexpected argument $2; see --help" >&2; exit 2; }
 if [ "${1:-}" = --self-test ]; then self_test; exit; fi
 
 cd "$(dirname "$0")/.."
@@ -292,9 +307,8 @@ xcodebuild -quiet -jobs "${XCODEBUILD_JOBS:-5}" -project "$app.xcodeproj" -schem
   -destination 'generic/platform=iOS' -archivePath "$out_dir/$app.xcarchive" \
   -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} CURRENT_PROJECT_VERSION="$build" archive
 bin/release-gate "$out_dir/$app.xcarchive"
-# Without Homebrew on PATH: Xcode's /usr/bin/rsync starts its other side as `rsync`, and Homebrew's fails it ("Copy failed").
-PATH=$(tr : '\n' <<< "$PATH" | grep -v '^/opt/homebrew' | paste -sd: -) \
-xcodebuild -quiet -exportArchive -archivePath "$out_dir/$app.xcarchive" \
+# Apple's rsync first: Homebrew's fails Xcode's copy (G-XC-14). /usr/bin holds xcodebuild too, so resolve it before the PATH change.
+PATH="/usr/bin:$PATH" "$(command -v xcodebuild)" -quiet -exportArchive -archivePath "$out_dir/$app.xcarchive" \
   -exportOptionsPlist "$out_dir/ExportOptions.plist" -exportPath "$out_dir" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
 
 if [ "$target" = upload ]; then
