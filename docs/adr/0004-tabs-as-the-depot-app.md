@@ -1,6 +1,6 @@
 # The tab bar follows the Depot-App's pattern: rebuilt at once, other tabs preloaded; bridge and web symbols stay
 
-Status: proposed. On 2026-12-17 the Main Operator chose the recommendation on each of the four open points below ("Go with all four recommendations"); preloading comes from the Brief they approved on 2026-12-16. The text awaits their reading. Amends ADR 0003: its bullet "Stored, then shown from the next launch, never live" and its rejected "Live rebuild" give way to this; the rest of ADR 0003 stands. Amends ADR 0002: the tab bar is no longer Hotwire's `HotwireTabBarController`, and tabs no longer wait for their first tap.
+Status: accepted 2026-12-17 by the Main Operator, as written, with the glossary changes ("approve ADR 0004, merge and deploy"). The same day they had chosen the recommendation on each of the four open points below ("Go with all four recommendations"); preloading comes from the Brief they approved on 2026-12-16. Amends ADR 0003: its bullet "Stored, then shown from the next launch, never live" and its rejected "Live rebuild" give way to this; the rest of ADR 0003 stands. Amends ADR 0002: the tab bar is no longer Hotwire's `HotwireTabBarController`, and tabs no longer wait for their first tap.
 
 On 2026-12-16 the Main Operator asked for all their iOS companion apps to use the Depot-App's tab technique (depot-ios ADRs 0006 to 0010): "I love the way the tabs work and want that all ios apps are using the same technique." Compared point by point:
 
