@@ -20,26 +20,36 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// Challenges waiting for the Basic sheet's answer: one answer covers them all.
     private var basicWaiting: [(URLSession.AuthChallengeDisposition, URLCredential?) -> Void] = []
     private var pathConfigurationReloaded = false
+    private var preloader = TabPreloader()
 
     func attach(_ window: UIWindow) {
         self.window = window
         start(at: AppConfig.base)
     }
 
-    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), then `url` in its
-    /// tab unless that is the home tab's own start.
+    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), from the stored Tab
+    /// list, then `url` in its tab unless that is the home tab's own start.
     private func start(at url: URL) {
-        // The stored Tab list, read only here: no Navigator of an earlier tab bar is left to tear down (ADR 0003).
         let list = TabStore().load(or: .builtIn)
-        let tabBar = TabBarController(list: list, navigatorDelegate: self)
+        preloader = TabPreloader()
+        let isHome = list.root(of: url.path()) == list.home
+        let tabBar = TabBarController(list: list, homeURL: isHome ? url : nil, navigatorDelegate: self)
         self.tabBar = tabBar
         window?.rootViewController = tabBar
-        if list.root(of: url.path()) == list.home {
-            tabBar.load(homeURL: url)
-        } else {
-            tabBar.load()
-            tabBar.show(url)
+        tabBar.startSelected()
+        if !isHome { tabBar.show(url) }
+    }
+
+    /// A valid Tab list from Invoicing's hidden web navigation (NT-11, NT-12): stored when it is new, and the tab bar on
+    /// screen rebuilt at once when it differs, keeping the tabs that stay with their pages (ADR 0004).
+    func tabsArrived(_ list: TabList) {
+        if TabStore().save(list) {
+            log.info("tabs: new Tab list stored: \(list.tabs.map(\.path), privacy: .public)")
         }
+        guard let tabBar, tabBar.list != list else { return }
+        tabBar.update(list)
+        tabBar.startSelected()  // the home tab, when the selected one is gone
+        preloadNext()  // a new tab preloads
     }
 
     /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login or the
@@ -121,9 +131,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         }
     }
 
-    /// A page rendered, `landed` as the web view ended up. Only this proves the sign-in (spec AB-9): a visit that
-    /// failed (500, no network) also reaches `requestDidFinish`.
-    func pageRendered(landed: URL) {
+    /// A page rendered in `controller`, `landed` as the web view ended up. Only this proves the sign-in (spec AB-9): a
+    /// visit that failed (500, no network) also reaches `requestDidFinish`.
+    func pageRendered(landed: URL, in controller: UIViewController) {
         guard tabBar != nil, AppConfig.destination(of: landed) == .app else { return }
         // The first load of the server's path configuration ran before any login, so it got a redirect; the cookies
         // are in place now (spec path-configuration.md).
@@ -132,6 +142,24 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             SceneDelegate.loadPathConfiguration()
         }
         Registrar.shared.signedInPageLoaded()
+        preloader.pageRendered(in: tabPath(holding: controller))
+        preloadNext()
+    }
+
+    /// The path of the tab whose stack holds `controller`.
+    private func tabPath(holding controller: UIViewController) -> String? {
+        tabBar?.navigator(holding: controller).flatMap { tabBar?.tab(of: $0)?.path }
+    }
+
+    /// Starts the next tab that has no page, one at a time, once a signed-in page has rendered, the selected tab's page
+    /// has rendered or failed, and no App-Mitteilung or Basic sheet waits (NT-13, ADR 0004).
+    private func preloadNext() {
+        guard let tabBar,
+              let path = preloader.next(tabs: tabBar.list.tabs.map(\.path), selected: tabBar.selectedNativeTab.path,
+                                        loaded: tabBar.loadedPaths, holding: held.waiting || !basicWaiting.isEmpty)
+        else { return }
+        log.info("tabs: preloading \(path, privacy: .public)")
+        tabBar.start(path)
     }
 
     private func topController() -> UIViewController? {
@@ -159,7 +187,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     func requestDidFinish(at url: URL) {
         guard tabBar != nil, AppConfig.destination(of: url) == .app,
-              let target = held.pageLoaded(url, sheetUp: !basicWaiting.isEmpty) else { return }
+              let target = held.pageLoaded(url, sheetUp: !basicWaiting.isEmpty) else {
+            preloadNext()  // nothing to open: preloading may go on (it waited while a target was held)
+            return
+        }
         closePresented { $0.show(target) }  // an App-Mitteilung opens in its own tab (NT-6), not the one on screen
     }
 
@@ -205,7 +236,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             reloadForLogin(of: tabBar?.navigator(holding: visitable.visitableViewController))
             return
         }
-        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)
+        let failed = tabPath(holding: visitable.visitableViewController)
+        preloader.visitFailed(in: failed)
+        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler.map { retry in
+            { [weak self] in
+                self?.preloader.visitStarted(in: failed)  // no preload next to the retry
+                retry()
+            }
+        })
+        preloadNext()
     }
 }
 

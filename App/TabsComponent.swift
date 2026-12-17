@@ -2,9 +2,8 @@
 import InvoicingKit
 import UIKit
 
-/// The `tabs` bridge component (spec NT-11, NT-12, ADR 0003): Invoicing's hidden web navigation sends its links as the
-/// Tab list when a page connects. A valid list that differs from the stored one is stored; the tab bar shows it from
-/// the next launch, never under a page on screen.
+/// The `tabs` bridge component (spec NT-11, NT-12, ADRs 0003 and 0004): Invoicing's hidden web navigation sends its
+/// links as the Tab list when a page connects. A valid list is stored, and the tab bar shows it at once.
 final class TabsComponent: BridgeComponent {
     override nonisolated class var name: String { "tabs" }
 
@@ -15,9 +14,7 @@ final class TabsComponent: BridgeComponent {
             log.error("tabs: invalid Tab list ignored")
             return
         }
-        if TabStore().save(list) {
-            log.info("tabs: new Tab list stored for the next launch: \(list.tabs.map(\.path), privacy: .public)")
-        }
+        AppRouter.shared.tabsArrived(list)
     }
 }
 

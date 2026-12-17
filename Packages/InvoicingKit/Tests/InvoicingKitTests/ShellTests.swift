@@ -165,6 +165,23 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(PushTarget.dashboard.url(base: base).absoluteString == "https://invoicing.grekko.de/")
     }
 
+    /// `waiting` (NT-13): held and not routed yet, so no tab preloads; routed or opened, it no longer waits.
+    @Test func aHeldTargetWaitsUntilRouted() {
+        let base = URL(string: "https://invoicing.grekko.de/")!
+        let target = URL(string: "https://invoicing.grekko.de/invoices/45")!
+        var held = HeldTarget()
+        #expect(!held.waiting)
+        held.hold(target)
+        #expect(held.waiting)
+        held.routed()
+        #expect(!held.waiting)
+        do { let r = held.pageLoaded(target, sheetUp: false); #expect(r == nil) }  // routed, its page loaded: cleared
+        #expect(!held.waiting)
+        held.hold(target)
+        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == target) }  // another page loaded: it opens
+        #expect(!held.waiting)
+    }
+
     @Test func heldTargetNewestWinsAndOpensOnce() {  // AM-3
         var held = HeldTarget()
         let a = URL(string: "https://invoicing.grekko.de/invoices/1")!
