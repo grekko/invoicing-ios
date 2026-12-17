@@ -62,10 +62,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// Every Navigator's stack. Hotwire calls `dismiss` on a tab's stack at every visit, meaning a modal of its own, and
 /// UIKit hands the call to whoever presents: a tab preloading in the background closed Widget-Zugang over the tab bar
-/// (ADR 0004, as depot-ios ADR 0010). So a stack closes only a Hotwire modal; the app closes its own sheets itself.
+/// (ADR 0004, as depot-ios ADR 0010). So a stack closes only what it presented itself: not the app's sheets, which the
+/// app closes, nor another tab's Hotwire modal. UIKit names the tab bar as the presenter of what a tab's stack
+/// presents, so the stack remembers it.
 final class PageStack: HotwireNavigationController {
+    private weak var presentedHere: UIViewController?
+
+    override func present(_ controller: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
+        presentedHere = controller
+        super.present(controller, animated: flag, completion: completion)
+    }
+
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
-        guard presentedViewController is HotwireNavigationController else {
+        guard let presentedHere, presentedViewController === presentedHere else {
             completion?()
             return
         }

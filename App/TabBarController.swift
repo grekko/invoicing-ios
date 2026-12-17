@@ -21,8 +21,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         self.list = list
         self.navigatorDelegate = navigatorDelegate
         super.init(nibName: nil, bundle: nil)
-        update(list, homeURL: homeURL)
-        delegate = self
+        update(list, homeURL: homeURL)  // sets the delegate
     }
 
     @available(*, unavailable)
