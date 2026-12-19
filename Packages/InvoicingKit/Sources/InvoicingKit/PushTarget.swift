@@ -55,15 +55,15 @@ public struct HeldTarget: Equatable, Sendable {
     }
 
     /// A page finished loading signed in. Returns the held target when it must open now: not when that page was it or
-    /// the target was routed already (a redirect can land it elsewhere), and not while the Basic sheet is up.
-    public mutating func pageLoaded(_ loaded: URL, sheetUp: Bool) -> URL? {
+    /// the target was routed already (a redirect can land it elsewhere), and not while Invoicing's sign-in page is up.
+    public mutating func pageLoaded(_ loaded: URL, signInUp: Bool) -> URL? {
         guard let url else { return nil }
         if url == loaded || isRouted {
             self.url = nil
             isRouted = false
             return nil
         }
-        guard !sheetUp else { return nil }
+        guard !signInUp else { return nil }
         self.url = nil
         return url
     }

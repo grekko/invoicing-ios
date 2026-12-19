@@ -46,4 +46,4 @@ Daily reminder digest, from `ReminderSweepJob` at 08:00, only when it sends its 
 
 ## Kit tests
 
-`PushTarget` from `userInfo` (every case of AM-1 and AM-2, from `payloads/*.apns`), the held target of AM-3 (the newest wins, opens once, waits for a signed-in page and while the Basic sheet is up).
+`PushTarget` from `userInfo` (every case of AM-1 and AM-2, from `payloads/*.apns`), the held target of AM-3 (the newest wins, opens once, waits for a signed-in page and while the sign-in page is up).

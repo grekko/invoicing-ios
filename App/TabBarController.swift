@@ -4,7 +4,7 @@ import UIKit
 
 /// The tab bar (spec native-tabs.md, ADRs 0002 to 0004): one Navigator per tab of the Tab list, so a tab keeps its own
 /// stack while another shows. A new Tab list rebuilds it at once (`update`): a tab whose path stays keeps its Navigator
-/// and pages. Only the first tab loads at launch, so only it meets the Access and Basic Auth challenges; the others
+/// and pages. Only the first tab loads at launch, so only it meets the Access login and the sign-in page; the others
 /// load when first selected, or when the router preloads them. Not Hotwire's `HotwireTabBarController`: its `load`
 /// makes every Navigator anew, which would lose every tab's pages (ADR 0004, as depot-ios ADR 0007).
 @MainActor

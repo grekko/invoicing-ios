@@ -88,10 +88,10 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
 }
 
 @Suite struct AnmeldungTests {
-    @Test func basicChallengeOnlyForInvoicing() {  // AB-5
-        #expect(Anmeldung.isBasicChallenge(host: "invoicing.grekko.de", method: NSURLAuthenticationMethodHTTPBasic, base: base))
-        #expect(!Anmeldung.isBasicChallenge(host: "evil.example", method: NSURLAuthenticationMethodHTTPBasic, base: base))
-        #expect(!Anmeldung.isBasicChallenge(host: "invoicing.grekko.de", method: NSURLAuthenticationMethodServerTrust, base: base))
+    @Test func signInPageOnlyOnInvoicing() {  // AB-2
+        #expect(Anmeldung.isSignInPage(URL(string: "https://invoicing.grekko.de/session/new")!, base: base))
+        #expect(!Anmeldung.isSignInPage(URL(string: "https://invoicing.grekko.de/")!, base: base))
+        #expect(!Anmeldung.isSignInPage(URL(string: "https://evil.example/session/new")!, base: base))
     }
 
     @Test func jwtExpiry() {  // AB-4
@@ -175,10 +175,10 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(held.waiting)
         held.routed()
         #expect(!held.waiting)
-        do { let r = held.pageLoaded(target, sheetUp: false); #expect(r == nil) }  // routed, its page loaded: cleared
+        do { let r = held.pageLoaded(target, signInUp: false); #expect(r == nil) }  // routed, its page loaded: cleared
         #expect(!held.waiting)
         held.hold(target)
-        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == target) }  // another page loaded: it opens
+        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == target) }  // another page loaded: it opens
         #expect(!held.waiting)
     }
 
@@ -188,13 +188,13 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         let b = URL(string: "https://invoicing.grekko.de/invoices/2")!
         held.hold(a)
         held.hold(b)
-        do { let r = held.pageLoaded(base, sheetUp: true); #expect(r == nil) }
-        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == b) }
-        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base, signInUp: true); #expect(r == nil) }
+        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == b) }
+        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
         held.hold(a)
         held.routed()
-        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == nil) }
-        do { let r = held.pageLoaded(a, sheetUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(a, signInUp: false); #expect(r == nil) }
         #expect(held.url == nil)
     }
 
@@ -204,9 +204,9 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         let landed = URL(string: "https://invoicing.grekko.de/invoices")!
         held.hold(target)
         held.routed()
-        do { let r = held.pageLoaded(landed, sheetUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(landed, signInUp: false); #expect(r == nil) }
         #expect(held.url == nil)
-        do { let r = held.pageLoaded(base, sheetUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
     }
 
     @Test func widgetAccessLink() {  // WA-1

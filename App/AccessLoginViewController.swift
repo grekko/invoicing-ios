@@ -3,7 +3,7 @@ import WebKit
 
 /// The Cloudflare Access login (email one-time PIN) in a plain web view on the default data store, so the cookie it
 /// sets is the one the Hotwire web views and native requests use (spec AB-1). Done when Access hands back
-/// to an Invoicing page: it loads, or asks for Invoicing's Basic Auth, which the Navigator's cold boot then answers.
+/// to an Invoicing page: it loads, or redirects to Invoicing's own sign-in page (a web page, `/session/new`).
 final class AccessLoginViewController: UIViewController, WKNavigationDelegate {
     private let url: URL
     private let done: (URL) -> Void
@@ -38,17 +38,6 @@ final class AccessLoginViewController: UIViewController, WKNavigationDelegate {
             return .cancel
         }
         return .allow
-    }
-
-    func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async
-        -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        // Invoicing's Basic Auth after Access: the CF cookie is set; let the Navigator take over and ask.
-        if challenge.protectionSpace.host == AppConfig.base.host(),
-           challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic {
-            finish(at: webView.url ?? AppConfig.base)
-            return (.cancelAuthenticationChallenge, nil)
-        }
-        return (.performDefaultHandling, nil)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

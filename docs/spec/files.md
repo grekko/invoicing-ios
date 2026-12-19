@@ -2,7 +2,7 @@
 
 Persona: the Main Operator. Screens: an invoice (`/invoices/:id`: "PDF öffnen", "Zeiterfassung"), a draft's edit page ("PDF-Vorschau", "Zeiterfassung-Vorschau"), the send form (`/invoices/:id/email/new`: the attachment links), then a native preview.
 
-Invoicing serves both files inline (`InvoicesController#pdf`, `#mite_export`, `disposition: "inline"`), behind Access and Basic Auth like every page, with links `target="_blank"`.
+Invoicing serves both files inline (`InvoicesController#pdf`, `#mite_export`, `disposition: "inline"`), behind Access and the sign-in like every page, with links `target="_blank"`.
 
 ## Acceptance criteria
 

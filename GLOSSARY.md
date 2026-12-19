@@ -7,7 +7,7 @@ The Main Operator's iPhone and iPad app for the Invoicing app: the whole web UI 
 _Avoid_: iOS client, wrapper
 
 **Anmeldung**:
-The Rechnungen-App's one-time two-step login: the Cloudflare Access login in a web view, then a native sheet asking for the Invoicing app's Basic Auth user and password. Afterwards the app holds only the cookies (`CF_Authorization`, `invoicing_auth`), never the password.
+The Rechnungen-App's one-time two-step login: the Cloudflare Access login in a web view, then the Invoicing app's own sign-in page (`/session/new`) in the page's web view. Afterwards the app holds only the cookies (`CF_Authorization`, the session cookie), never the password.
 _Avoid_: Login (alone), Sign-in
 
 **Rechnungs-Widget**:

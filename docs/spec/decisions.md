@@ -9,7 +9,7 @@ Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Ope
 3. **`Packages/InvoicingKit`** holds everything without UIKit, WebKit, WidgetKit or ActivityKit: `LinkPolicy`, `NativeAPI` answer classification, the `CF_Authorization` expiry, `DeviceRegistration`, `PushTarget` and the held target, `WidgetAPI`, `WidgetSummary` and its formatting, `WidgetAccess.parse` and the Keychain queries. `swift test` runs it on macOS.
 4. **Cookies for native requests** come from `WKWebsiteDataStore.default().httpCookieStore` (G-HAUTH-5).
 5. **Environment:** Debug registers `sandbox`, Release `production` (`aps-environment` per configuration).
-6. **Debug only:** base URL from `defaults write de.grekko.invoicing-ios baseURL …`; the widget's from the `INVOICING_BASE_URL` build setting; `bin/stub-server` (Python stdlib) plays invoicing.grekko.de with Turbo pages, Access, Basic Auth, `/native/*`, a PDF and `/api/v1/widget`; pushes through `xcrun simctl push` from `payloads/`.
+6. **Debug only:** base URL from `defaults write de.grekko.invoicing-ios baseURL …`; the widget's from the `INVOICING_BASE_URL` build setting; `bin/stub-server` (Python stdlib) plays invoicing.grekko.de with Turbo pages, Access, the `/session/new` sign-in, `/native/*`, a PDF and `/api/v1/widget`; pushes through `xcrun simctl push` from `payloads/`.
 7. **Build number** `git rev-list --count HEAD` (set by `bin/testflight`), version 1.0, `ITSAppUsesNonExemptEncryption` false.
 8. **No analytics, no crash reporting** beyond TestFlight's.
 9. **URL scheme** `invoicing-ios`, with one route: `invoicing-ios://widget-access` (`widget-access.md`).
