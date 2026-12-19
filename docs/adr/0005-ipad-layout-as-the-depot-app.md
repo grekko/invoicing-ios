@@ -1,6 +1,6 @@
 # The app runs natively on iPad with the Depot-App's layout: the iPad decides the window, the tabs sit on top, no sidebar
 
-Status: accepted 2026-12-19 by the Main Operator. They asked on 2026-12-19 for every Hotwire Native iOS app of theirs to use the iPad layout of the Depot-App ("All ios apps in the CC using hotwire native should replicate the ipad layout configuration from the Depot iOS App"), and answered the one question this raises, reversing "iPhone only", with "this will be iPad too". It supersedes ADR 0002's bullet "iPhone only, so the bottom bar; no sidebar" and the Specification's default for open question 5. The rest of ADR 0002 to 0004 stands. Source: depot-ios ADRs 0005 to 0010.
+Status: proposed 2026-12-19; the iPad question is decided. The Main Operator asked on 2026-12-19 for every Hotwire Native iOS app of theirs to use the iPad layout of the Depot-App ("All ios apps in the CC using hotwire native should replicate the ipad layout configuration from the Depot iOS App"), and answered the one question this raises, reversing "iPhone only", with "this will be iPad too". They have not yet read this text. It supersedes ADR 0002's bullet "iPhone only, so the bottom bar; no sidebar" and the Specification's default for open question 5. The rest of ADR 0002 to 0004 stands. Source: depot-ios ADRs 0005 to 0010.
 
 The app and the widget were iPhone-only (`TARGETED_DEVICE_FAMILY 1`), so on an iPad they ran as a phone-sized window. Compared with the Depot-App:
 
