@@ -92,7 +92,7 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | `tab.invoices` | Rechnungen | the built-in Tab list (as the web navigation; approved 2026-12-15) |
 | `tab.settings` | Einstellungen | the built-in Tab list (as the web navigation; approved 2026-12-15) |
 | `access.title` | Widget-Zugang | screen title, Home Screen quick action |
-| `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte") |
+| `access.body` | Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses Geräts. | Widget-Zugang ("Der Wert" approved 2026-12-14, replaces "Die Werte"; "dieses Geräts" in place of "dieses iPhones" approved 2026-12-19, the app runs on iPad too) |
 | `access.token` | Widget-Schlüssel | Widget-Zugang status row |
 | `access.stored` | gespeichert | status row value |
 | `access.missing` | fehlt | status row value |

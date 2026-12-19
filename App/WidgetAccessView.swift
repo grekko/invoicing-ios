@@ -16,7 +16,7 @@ struct WidgetAccessView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(String(localized: "access.body", defaultValue: "Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses iPhones."))
+                    Text(String(localized: "access.body", defaultValue: "Kopiere am Mac den Zugang in die Zwischenablage und setze ihn hier ein. Der Wert bleibt nur im Schlüsselbund dieses Geräts."))
                 }
                 Section {
                     row(String(localized: "access.token", defaultValue: "Widget-Schlüssel"), stored: stored)
