@@ -17,16 +17,18 @@
   e.g. '[["Übersicht","/","chart.bar"],["Kunden","/customers","person.2"],["Rechnungen","/invoices","doc.text"],
   ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
   STUB_TABS_FILE names a file holding such a list, read at every page, so the list can change while the app runs.
-- Behind Access, Invoicing's own login as with Rails 8 authentication: a signed-out request is a 302 to `/session/new`
-  (title "Anmelden", user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD); the form posts `/session`, which
-  sets the permanent `session` cookie (one year) and answers 303 to `/`. A wrong password is a 422.
+- Behind Access, Invoicing's own login as in its SessionsController (Rails 8 authentication): a signed-out request is a
+  302 to `/session/new` (title "Anmelden", fields `email_address` and `password`: `invoicing` / `stub`, or STUB_USER /
+  STUB_PASSWORD). `POST /session` sets the permanent `session_id` cookie and answers 302 to the page asked for
+  (else `/`); a wrong password is a 302 back to `/session/new` with the flash "E-Mail-Adresse oder Passwort stimmt
+  nicht." The "Abmelden" button on Einstellungen posts `/session` with `_method=delete`: 303 to `/session/new`, cookie gone.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
   its form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets CF_Authorization as a session
   cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET /api/v1/widget plays the widget endpoint outside the login: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
   STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
-- GET /__logout drops every Access token, GET /__basic_logout every session cookie.
+- GET /__logout drops every Access token, GET /__basic_logout every session.
 
 Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
@@ -72,6 +74,7 @@ BRIDGE = """<script>(() => {
   document.dispatchEvent(new Event("web-bridge:ready"))
 })()</script>"""
 tokens, sessions, flash, agents = set(), set(), [], set()
+return_to = ["/"]  # Rails: session[:return_to_after_authenticating]
 request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
 INVOICES = {42: ("RE-202611-01", "Beispiel Software GmbH & Co. KG", "2.000,00 €", "überfällig seit 34 Tagen"),
@@ -148,16 +151,16 @@ class Handler(BaseHTTPRequestHandler):
         """The headers to send when through, else None: the answer was sent already."""
         if not self.access_ok():
             return None
-        if self.cookies.get("session") not in sessions:
+        if self.cookies.get("session_id") not in sessions:
+            return_to[0] = self.path
             self.redirect("/session/new")  # Rails 8's `request_authentication`
             return None
         return []
 
-    def sign_in_form(self, failed=False):
-        alert = '<div role="alert">Benutzer oder Passwort falsch.</div>' if failed else ""
-        form = ('<form method="post" action="/session">' + alert + '<p><input name="user" placeholder="Benutzer" style="font-size:16px"></p>'
-                '<p><input name="password" type="password" placeholder="Passwort" style="font-size:16px"></p><button style="font-size:16px">Anmelden</button></form>')
-        self.send(422 if failed else 200, page("Anmelden", form).encode())
+    def sign_in_form(self):
+        form = ('<form method="post" action="/session"><label>E-Mail-Adresse <input name="email_address" type="email" required autofocus style="font-size:16px"></label>'
+                '<label>Passwort <input name="password" type="password" required style="font-size:16px"></label><input type="submit" value="Anmelden" style="font-size:16px"></form>')
+        self.send(200, page("Anmelden", f"<article><h1>Anmelden</h1>{form}</article>").encode())
 
     def widget(self):
         sent = [h for h in ("Authorization", "CF-Access-Client-Id", "CF-Access-Client-Secret") if self.headers.get(h)]
@@ -223,7 +226,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Berichte", "<p>Umsatz 2026</p>").encode(), headers=headers)
         if url.path == "/settings":
             return self.send(200, page("Einstellungen", '<p>Stammdaten</p><form method="post" action="/settings">'
-                                       '<button>Speichern</button></form>').encode(), headers=headers)
+                                       '<button>Speichern</button></form>'
+                                       '<form method="post" action="/session"><input type="hidden" name="_method" value="delete"><button>Abmelden</button></form>').encode(), headers=headers)
         parts = url.path.strip("/").split("/")
         if len(parts) >= 2 and parts[0] == "invoices" and parts[1].isdigit() and int(parts[1]) in INVOICES:
             id = int(parts[1])
@@ -263,15 +267,20 @@ class Handler(BaseHTTPRequestHandler):
             tokens.add(token)
             back = parse_qs(url.query).get("redirect_url", ["/"])[0]
             return self.redirect(f"http://localhost:{PORT}/cdn-cgi/access/authorized?token={token}&redirect_url={quote(back)}")
-        if url.path == "/session":
+        if url.path == "/session":  # SessionsController#create and #destroy (button_to ... method: :delete)
             if not self.access_ok():
                 return
             fields = {k: v[0] for k, v in parse_qs(body.decode()).items()}
-            if (fields.get("user"), fields.get("password")) != (USER, PASSWORD):
-                return self.sign_in_form(failed=True)
+            if fields.get("_method") == "delete":
+                sessions.discard(self.cookies.get("session_id"))
+                return self.redirect("/session/new", [("Set-Cookie", "session_id=; Path=/; Max-Age=0")], 303)
+            if (fields.get("email_address"), fields.get("password")) != (USER, PASSWORD):
+                flash.append("E-Mail-Adresse oder Passwort stimmt nicht.")
+                return self.redirect("/session/new")
             value = secrets.token_hex(8)
             sessions.add(value)
-            return self.redirect("/", [("Set-Cookie", f"session={value}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")], 303)
+            target, return_to[0] = return_to[0], "/"
+            return self.redirect(target, [("Set-Cookie", f"session_id={value}; Path=/; Max-Age=630720000; HttpOnly; SameSite=Lax")])
         headers = self.guard()
         if headers is None:
             return

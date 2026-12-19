@@ -175,10 +175,10 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(held.waiting)
         held.routed()
         #expect(!held.waiting)
-        do { let r = held.pageLoaded(target, signInUp: false); #expect(r == nil) }  // routed, its page loaded: cleared
+        do { let r = held.pageLoaded(target); #expect(r == nil) }  // routed, its page loaded: cleared
         #expect(!held.waiting)
         held.hold(target)
-        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == target) }  // another page loaded: it opens
+        do { let r = held.pageLoaded(base); #expect(r == target) }  // another page loaded: it opens
         #expect(!held.waiting)
     }
 
@@ -188,13 +188,12 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         let b = URL(string: "https://invoicing.grekko.de/invoices/2")!
         held.hold(a)
         held.hold(b)
-        do { let r = held.pageLoaded(base, signInUp: true); #expect(r == nil) }
-        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == b) }
-        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base); #expect(r == b) }
+        do { let r = held.pageLoaded(base); #expect(r == nil) }
         held.hold(a)
         held.routed()
-        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
-        do { let r = held.pageLoaded(a, signInUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base); #expect(r == nil) }
+        do { let r = held.pageLoaded(a); #expect(r == nil) }
         #expect(held.url == nil)
     }
 
@@ -204,9 +203,9 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         let landed = URL(string: "https://invoicing.grekko.de/invoices")!
         held.hold(target)
         held.routed()
-        do { let r = held.pageLoaded(landed, signInUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(landed); #expect(r == nil) }
         #expect(held.url == nil)
-        do { let r = held.pageLoaded(base, signInUp: false); #expect(r == nil) }
+        do { let r = held.pageLoaded(base); #expect(r == nil) }
     }
 
     @Test func widgetAccessLink() {  // WA-1

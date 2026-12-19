@@ -33,8 +33,7 @@ public enum AppLink {
     }
 }
 
-/// An App-Mitteilung's page, held until a page has loaded signed in (spec AM-3): the newest wins, it opens once, and
-/// not while the Basic sheet is up.
+/// An App-Mitteilung's page, held until a page has loaded signed in (spec AM-3): the newest wins, and it opens once.
 public struct HeldTarget: Equatable, Sendable {
     public private(set) var url: URL?
     /// The app has routed it: it is loading, so another page's load doesn't open it again.
@@ -55,15 +54,14 @@ public struct HeldTarget: Equatable, Sendable {
     }
 
     /// A page finished loading signed in. Returns the held target when it must open now: not when that page was it or
-    /// the target was routed already (a redirect can land it elsewhere), and not while Invoicing's sign-in page is up.
-    public mutating func pageLoaded(_ loaded: URL, signInUp: Bool) -> URL? {
+    /// the target was routed already (a redirect can land it elsewhere).
+    public mutating func pageLoaded(_ loaded: URL) -> URL? {
         guard let url else { return nil }
         if url == loaded || isRouted {
             self.url = nil
             isRouted = false
             return nil
         }
-        guard !signInUp else { return nil }
         self.url = nil
         return url
     }

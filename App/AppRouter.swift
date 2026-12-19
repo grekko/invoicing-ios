@@ -86,12 +86,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         (navigator ?? tabBar?.activeNavigator)?.reload()
     }
 
-    /// The Access login took over (first launch, or the Access session expired).
+    /// The Access login or Invoicing's sign-in page took over (first launch, an expired session, Abmelden in any tab):
+    /// one login for every tab (NT-7, NT-15).
     func showLogin(_ url: URL) {
-        guard !(window?.rootViewController is AccessLoginViewController) else { return }
+        guard !(window?.rootViewController is LoginViewController) else { return }
         FilePreview.clear()
         tabBar = nil
-        window?.rootViewController = AccessLoginViewController(url: url) { [weak self] landed in
+        window?.rootViewController = LoginViewController(url: url) { [weak self] landed in
             guard let self else { return }
             FilePreview.lastLoginAnswer = nil
             // The held target stays until a page has loaded signed in, so it opens after the login (AM-3).
@@ -171,6 +172,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A link or a form's answer that goes to a tab's root page switches to that tab and shows it there; every other
     /// visit is a push in the tab it was proposed in (`TabList.visit`, NT-2, NT-3), by the tab bar's own Tab list.
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        if Anmeldung.isSignInPage(proposal.url, base: AppConfig.base) {  // Abmelden's redirect, in any tab (NT-15)
+            showLogin(proposal.url)
+            return .reject
+        }
         guard let tabBar, !tabBar.isReplacingRoot, let source = tabBar.tab(of: navigator),
               case .showRoot(let tab, let popSource) = tabBar.list.visit(
                 path: proposal.url.path(), from: source, stackEmpty: navigator.rootViewController.viewControllers.isEmpty,
@@ -182,8 +187,12 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     func requestDidFinish(at url: URL) {
+        if Anmeldung.isSignInPage(url, base: AppConfig.base) {  // a session that expired or ended: every tab gives way (NT-15)
+            showLogin(url)
+            return
+        }
         guard tabBar != nil, AppConfig.destination(of: url) == .app,
-              let target = held.pageLoaded(url, signInUp: Anmeldung.isSignInPage(url, base: AppConfig.base)) else {
+              let target = held.pageLoaded(url) else {
             preloadNext()  // nothing to open: preloading may go on (it waited while a target was held)
             return
         }
