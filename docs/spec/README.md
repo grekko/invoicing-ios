@@ -56,7 +56,7 @@ The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grek
 2. **The Scriptable widget** (`grekko.scriptable-widgets`, `widgets/invoicing.js`) shares `widget_api.token` with this app's widget, and keeps working under the Bypass on exactly `/api/v1/widget`. Decided 2026-12-13 by the Main Operator: retire it once the Rechnungs-Widget shows live data; until then the token stays shared (recorded exception, Main Operator, 2026-12-14, `rails-nas-app/reference/api.md`, rule 6).
 3. **Native tab bar?** Default was no. Decided 2026-12-14 by the Main Operator: yes, one tab per link of Invoicing's main navigation (`native-tabs.md`, ADR 0002).
 4. **A tap on the widget** opens the app where it was, not a given page; in the "Zugang fehlt" state it opens Widget-Zugang (WA-1). Default: as written; a tap on one invoice row opening that invoice can follow.
-5. **iPad?** Default: iPhone only (`TARGETED_DEVICE_FAMILY 1`); the Brief names only the iPhone.
+5. **iPad?** Default was iPhone only (`TARGETED_DEVICE_FAMILY 1`). Decided 2026-12-19 by the Main Operator: yes, as the Depot-App (ADR 0005).
 6. **Ask for notifications when?** Right after the Anmeldung, on the first signed-in page (as depot).
 
 ## Copy

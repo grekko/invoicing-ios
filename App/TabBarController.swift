@@ -21,6 +21,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         self.list = list
         self.navigatorDelegate = navigatorDelegate
         super.init(nibName: nil, bundle: nil)
+        mode = .tabBar  // bottom bar on iPhone, top bar on iPad, no sidebar (ADR 0005)
         update(list, homeURL: homeURL)  // sets the delegate
     }
 
