@@ -60,6 +60,8 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # All four on iPad, the iPad decides its window size (ADR 0005); the iPhone stays portrait.
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UIApplicationSceneManifest:
@@ -70,7 +72,7 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
     settings:
       base:
-        TARGETED_DEVICE_FAMILY: "1"  # iPhone only (spec README, open question 5)
+        TARGETED_DEVICE_FAMILY: "1,2"  # iPhone and iPad (ADR 0005)
         PRODUCT_BUNDLE_IDENTIFIER: de.grekko.invoicing-ios
         PRODUCT_NAME: Invoicing
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -119,7 +121,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        TARGETED_DEVICE_FAMILY: "1"  # iPhone only (spec README, open question 5)
+        TARGETED_DEVICE_FAMILY: "1,2"  # iPhone and iPad (ADR 0005)
         PRODUCT_BUNDLE_IDENTIFIER: de.grekko.invoicing-ios.RechnungsWidget
         PRODUCT_NAME: RechnungsWidget
         SKIP_INSTALL: YES

@@ -11,7 +11,7 @@ The app showed Invoicing's web page with Invoicing's own top navigation (`nav.ap
 - **The Access login sits above the tabs** and replaces the whole tab bar, as before the tabs (ADR 0004 of the precedents). With `lazyLoadTabs` only the Dashboard loads at launch, so the Access login and the Basic sheet come once. A fresh tab bar follows the login, with the page Access returned to or the held App-Mitteilung routed into its tab.
 - **The web navigation must not show twice.** Invoicing hides `nav.app-nav` for the app; to keep an older build, which has no tab bar, from losing its only navigation, the app adds `native-tabs/1` to its user agent and Invoicing hides the bar only when it sees that token (as depot's `native-nav/`). Handoff: `docs/briefs/handoff-invoicing-native-tabs.md`. Until it deploys, both bars show; nothing breaks, and the web bar's links behave by the root rule above.
 - **Widget-Zugang stays a sheet** over whatever is on screen, opened by the widget, the URL scheme and the quick action. Einstellungen is Invoicing's own page, so a Widget-Zugang entry there would be a server change.
-- **iPhone only**, so the bottom bar; no sidebar (spec decision 5).
+- **iPhone only**, so the bottom bar; no sidebar (spec decision 5). *(Superseded by ADR 0005: iPad too, the bar at the top there; still no sidebar.)*
 
 Rejected:
 - **One Navigator whose root changes with the selected tab:** a tab would lose its stack, scroll position and a half-typed invoice form whenever another tab is looked at.

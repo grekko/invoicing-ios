@@ -14,6 +14,7 @@ Persona: the Main Operator. Screens: the iOS Home Screen with the Rechnungs-Widg
 4. **The last good answer** is cached in the extension's own container, so an offline refresh still shows figures.
 5. **Refresh:** one request per timeline, the next asked for after 15 minutes (iOS decides the real interval). A second entry at the next local midnight makes the time show its date (RW-6).
 6. **Where the request runs:** in the extension, with the token from the shared Keychain (`rails-companion-ios/reference/native-api.md`, "A widget's timeline"). Only an answer from `invoicing.grekko.de` (Debug: the `INVOICING_BASE_URL` build setting's host) counts; redirects are not followed (a 3xx is "access missing").
+7. **Families:** small, medium and the Lock Screen rectangle on iPhone; on iPad medium and the Lock Screen rectangle, since small is about 135 pt wide there (ADR 0005, as the Depot's Positionen-Widget). Not checked on the iPad simulator: the widget gallery.
 
 ## Acceptance criteria
 

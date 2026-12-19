@@ -7,6 +7,17 @@ import WebKit
 final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
 
+    /// On iPad the top tab bar takes the bar's centre, so the title goes to the leading edge (ADR 0005).
+    override init(url: URL) {
+        super.init(url: url)
+        if UIDevice.current.userInterfaceIdiom == .pad { navigationItem.style = .editor }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         titleObservation = webView.observe(\.title) { [weak self] webView, _ in

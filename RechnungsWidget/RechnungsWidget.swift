@@ -16,7 +16,9 @@ struct RechnungsWidget: Widget {
         }
         .configurationDisplayName(String(localized: "widget.name", defaultValue: "Rechnungen"))
         .description(String(localized: "widget.description", defaultValue: "Offene und überfällige Rechnungen."))
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+        // Small is about 135 pt wide on iPad: too narrow for the figures (ADR 0005, as depot-ios).
+        .supportedFamilies(UIDevice.current.userInterfaceIdiom == .pad
+            ? [.systemMedium, .accessoryRectangular] : [.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
 
