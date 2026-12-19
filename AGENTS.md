@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo builds the iPhone App Invoicing iOS (display name "Rechnungen"): the Invoicing app's Companion App for the Main Operator, bundle `de.grekko.invoicing-ios`, team `G42DG8HWAK`. It wraps the Invoicing web app (`~/scm/grekko.invoicing`, Project "Invoicing").
+This repo builds the iPhone and iPad App Invoicing iOS (display name "Rechnungen"): the Invoicing app's Companion App for the Main Operator, bundle `de.grekko.invoicing-ios`, team `G42DG8HWAK`. It wraps the Invoicing web app (`~/scm/grekko.invoicing`, Project "Invoicing").
 
 The App follows the `ios-app-pipeline` skill with only these Stages: Specification, Implementation, TestFlight. Audit, Design System, Journeys and Mockups are skipped because it shows the existing web UI. The current Stage is the `Stage:` line in `README.md`. Each Stage ends when the user approves its output; update the `Stage:` line in the same commit as the approval. Built from blueprint `rails-companion-ios`.
 

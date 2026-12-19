@@ -18,7 +18,7 @@ The app and the widget were iPhone-only (`TARGETED_DEVICE_FAMILY 1`), so on an i
 
 - **The iPad decides its window size.** The app can't force fullscreen: on iPadOS 26 and later the iPad's own setting (Settings › Multitasking & Gestures) decides, and a windowed app keeps the size the Main Operator gave it. The app sets neither `UIRequiresFullScreen` nor a minimum window size and supports resizable windows (depot-ios ADR 0005). The web pages lay out to any width.
 - **The tab bar** is at the bottom on iPhone and at the top on iPad, never a sidebar (`mode = .tabBar`). The iPad's top bar draws no tab images; the titles carry it. The bar still stays on pushed pages and the selected tab's second tap still pops or scrolls (ADR 0002, NT-2).
-- **Sheets are the system's.** Safari, the Basic Auth sheet, Widget-Zugang and the file preview use the default sheet styles, which iPad shows as centred panels; nothing in the app sets a full-screen style.
+- **Sheets are the system's.** Safari, the Basic Auth sheet and Widget-Zugang use the default sheet styles, which iPad shows as centred panels. The file preview (a bare `QLPreviewController`, `App/FilePreview.swift`) opens full screen on iPad, as in the Depot-App (seen on the simulator, invoice RE-202611-01 › "PDF öffnen"); nothing in the app sets a style.
 - **The widget** drops `systemSmall` on iPad (about 135 pt wide there, too narrow for the figures, depot-ios QA); medium and the Lock Screen widget stay.
 - **Still one scene.** `UIApplicationSupportsMultipleScenes` stays `false`.
 
