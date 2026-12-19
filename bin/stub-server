@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A local stand-in for invoicing.grekko.de, its Cloudflare Access login and its Basic Auth, for Debug builds.
+"""A local stand-in for invoicing.grekko.de, its Cloudflare Access login and its own sign-in page (Rails 8 authentication), for Debug builds.
 
     bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
     xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>
@@ -17,26 +17,29 @@
   e.g. '[["Übersicht","/","chart.bar"],["Kunden","/customers","person.2"],["Rechnungen","/invoices","doc.text"],
   ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
   STUB_TABS_FILE names a file holding such a list, read at every page, so the list can change while the app runs.
-- Behind Access, HTTP Basic Auth (user `invoicing`, password `stub`, or STUB_USER / STUB_PASSWORD) as in Invoicing's
-  ApplicationController: a success sets the `invoicing_auth` cookie, which then replaces the header.
+- Behind Access, Invoicing's own login as in its SessionsController (Rails 8 authentication): a signed-out request is a
+  302 to `/session/new` (title "Anmelden", fields `email_address` and `password`: `invoicing@example.de` / `stub`, or STUB_USER /
+  STUB_PASSWORD). `POST /session` sets the permanent `session_id` cookie and answers 302 to the page asked for
+  (else `/`); a wrong password is a 302 back to `/session/new` with the flash "E-Mail-Adresse oder Passwort stimmt
+  nicht." The "Abmelden" button on Einstellungen posts `/session` with `_method=delete`: 303 to `/session/new`, cookie gone.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
   its form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets CF_Authorization as a session
   cookie (no Expires) holding a JWT-shaped token with an `exp`.
-- GET /api/v1/widget plays the widget endpoint outside Basic Auth: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
+- GET /api/v1/widget plays the widget endpoint outside the login: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
   STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
-- GET /__logout drops every Access token, GET /__basic_logout every invoicing_auth cookie.
+- GET /__logout drops every Access token, GET /__session_logout every session.
 
 Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
-import base64, glob, json, os, secrets, sys, threading, time
+import base64, glob, json, os, secrets, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # 0: the OS picks a free port; set below once bound
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-USER, PASSWORD = os.environ.get("STUB_USER", "invoicing"), os.environ.get("STUB_PASSWORD", "stub")
+USER, PASSWORD = os.environ.get("STUB_USER", "invoicing@example.de"), os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_KEY = os.environ.get("STUB_WIDGET_KEY", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
 BYPASS_GONE = os.environ.get("STUB_BYPASS_GONE") == "1"
@@ -70,7 +73,8 @@ BRIDGE = """<script>(() => {
   document.addEventListener("turbo:load", send)
   document.dispatchEvent(new Event("web-bridge:ready"))
 })()</script>"""
-tokens, auth_cookies, flash, agents = set(), set(), [], set()
+tokens, sessions, flash, agents = set(), set(), [], set()
+return_to = ["/"]  # Rails: session[:return_to_after_authenticating]
 request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
 INVOICES = {42: ("RE-202611-01", "Beispiel Software GmbH & Co. KG", "2.000,00 €", "überfällig seit 34 Tagen"),
@@ -108,7 +112,8 @@ def page(title, body, turbo=True):
     script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE if turbo else ""
     hidden = " hidden" if os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "") else ""
     links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in tabs())
-    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo else ""
+    # the layout renders the nav only with a session (the sign-in page has none)
+    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo and request.signed_in else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
@@ -136,29 +141,30 @@ class Handler(BaseHTTPRequestHandler):
     def cookies(self):
         return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
 
-    def basic_ok(self):
-        """Like ApplicationController#require_http_basic_auth: the cookie, else the header (then set the cookie)."""
-        if self.cookies.get("invoicing_auth") in auth_cookies:
-            return True, []
-        header = self.headers.get("Authorization", "")
-        if header.startswith("Basic "):
-            user, _, password = base64.b64decode(header[6:]).decode().partition(":")
-            if (user, password) == (USER, PASSWORD):
-                value = secrets.token_hex(8)
-                auth_cookies.add(value)
-                return True, [("Set-Cookie", f"invoicing_auth={value}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax")]
-        return False, []
+    def access_ok(self):
+        """Behind Access: else the redirect to its login was sent."""
+        if self.cookies.get("CF_Authorization") in tokens:
+            return True
+        self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
+        return False
 
     def guard(self):
         """The headers to send when through, else None: the answer was sent already."""
-        if self.cookies.get("CF_Authorization") not in tokens:
-            self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
+        if not self.access_ok():
             return None
-        ok, headers = self.basic_ok()
-        if not ok:
-            self.send(401, b"HTTP Basic: Access denied.\n", "text/plain", [("WWW-Authenticate", 'Basic realm="Application"')])
+        if self.cookies.get("session_id") not in sessions:
+            if self.path.startswith("/native/"):  # Native::BaseController#request_authentication: a bare 401, no return_to
+                self.send(401)
+                return None
+            return_to[0] = self.path
+            self.redirect("/session/new")  # Rails 8's `request_authentication`
             return None
-        return headers
+        return []
+
+    def sign_in_form(self):
+        form = ('<form method="post" action="/session"><label>E-Mail-Adresse <input name="email_address" type="email" required autofocus style="font-size:16px"></label>'
+                '<label>Passwort <input name="password" type="password" required style="font-size:16px"></label><input type="submit" value="Anmelden" style="font-size:16px"></form>')
+        self.send(200, page("Anmelden", f"<article><h1>Anmelden</h1>{form}</article>").encode())
 
     def widget(self):
         sent = [h for h in ("Authorization", "CF-Access-Client-Id", "CF-Access-Client-Secret") if self.headers.get(h)]
@@ -171,6 +177,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def note_agent(self):
         request.agent = self.headers.get("User-Agent", "")
+        request.signed_in = self.cookies.get("session_id") in sessions
         if request.agent not in agents:
             agents.add(request.agent)
             print(f"  user agent: {request.agent}", flush=True)
@@ -189,14 +196,16 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/cdn-cgi/access/authorized":
             return self.redirect(query.get("redirect_url", ["/"])[0],
                                  [("Set-Cookie", f"CF_Authorization={query['token'][0]}; Path=/; HttpOnly")])
-        if url.path == "/api/v1/widget":  # outside Basic Auth, like Invoicing's Api::BaseController
+        if url.path == "/api/v1/widget":  # outside the login, like Invoicing's Api::BaseController
             return self.widget()
         if url.path == "/__logout":
             tokens.clear()
             return self.send(200, b"Access logged out\n", "text/plain")
-        if url.path == "/__basic_logout":
-            auth_cookies.clear()
-            return self.send(200, b"invoicing_auth dropped\n", "text/plain")
+        if url.path == "/__session_logout":
+            sessions.clear()
+            return self.send(200, b"session dropped\n", "text/plain")
+        if url.path == "/session/new":
+            return self.access_ok() and self.sign_in_form()
         headers = self.guard()
         if headers is None:
             return
@@ -222,7 +231,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Berichte", "<p>Umsatz 2026</p>").encode(), headers=headers)
         if url.path == "/settings":
             return self.send(200, page("Einstellungen", '<p>Stammdaten</p><form method="post" action="/settings">'
-                                       '<button>Speichern</button></form>').encode(), headers=headers)
+                                       '<button>Speichern</button></form>'
+                                       '<form method="post" action="/session"><input type="hidden" name="_method" value="delete"><button>Abmelden</button></form>').encode(), headers=headers)
         parts = url.path.strip("/").split("/")
         if len(parts) >= 2 and parts[0] == "invoices" and parts[1].isdigit() and int(parts[1]) in INVOICES:
             id = int(parts[1])
@@ -262,6 +272,20 @@ class Handler(BaseHTTPRequestHandler):
             tokens.add(token)
             back = parse_qs(url.query).get("redirect_url", ["/"])[0]
             return self.redirect(f"http://localhost:{PORT}/cdn-cgi/access/authorized?token={token}&redirect_url={quote(back)}")
+        if url.path == "/session":  # SessionsController#create and #destroy (button_to ... method: :delete)
+            if not self.access_ok():
+                return
+            fields = {k: v[0] for k, v in parse_qs(body.decode()).items()}
+            if fields.get("_method") == "delete":
+                sessions.discard(self.cookies.get("session_id"))
+                return self.redirect("/session/new", [("Set-Cookie", "session_id=; Path=/; Max-Age=0")], 303)
+            if (fields.get("email_address"), fields.get("password")) != (USER, PASSWORD):
+                flash.append("E-Mail-Adresse oder Passwort stimmt nicht.")
+                return self.redirect("/session/new")
+            value = secrets.token_hex(8)
+            sessions.add(value)
+            target, return_to[0] = return_to[0], "/"
+            return self.redirect(target, [("Set-Cookie", f"session_id={value}; Path=/; Max-Age=630720000; HttpOnly; SameSite=Lax")])
         headers = self.guard()
         if headers is None:
             return
@@ -284,7 +308,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+class Server(ThreadingHTTPServer):
+    def server_bind(self):  # HTTPServer's looks the name up with socket.getfqdn, which took 35 s on a Mac (G-SRV-6)
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
+
+server = Server(("127.0.0.1", PORT), Handler)
 PORT = server.server_address[1]
-print(f"Stub Invoicing on http://localhost:{PORT} (Basic {USER}/{PASSWORD}), fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
+print(f"Stub Invoicing on http://localhost:{PORT} (sign-in {USER}/{PASSWORD}), fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
 server.serve_forever()

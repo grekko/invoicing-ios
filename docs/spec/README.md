@@ -8,7 +8,7 @@ The Brief asked which widgets, Live Activities, pushes and Lock Screen actions a
 
 | Addition | In v1? | Why |
 |---|---|---|
-| The whole web UI through Hotwire Native, with the two-step Anmeldung (Access, then Basic Auth) | yes | The base of every companion app; Invoicing's login is depot's (Basic Auth plus a one-year cookie, Invoicing ADR-004/017). |
+| The whole web UI through Hotwire Native, with the two-step Anmeldung (Access, then Invoicing's own sign-in page) | yes | The base of every companion app; Invoicing's login is the Rails 8 login (Invoicing ADR-023), its session cookie permanent. |
 | Invoice PDFs and the mite export in a native preview with the share sheet | yes | The PDFs open in a new tab in Safari today; on the phone they should open in place and go on to Mail or Files. |
 | The Rechnungs-Widget (Home Screen small and medium, Lock Screen rectangular) | yes | Open, overdue and paid-this-year figures are what the Main Operator checks most (Invoicing ADR-021); the endpoint already exists. |
 | The Widget-Zugang screen (tokens into the shared Keychain) | yes | `reference/native-api.md`: an app with private figures needs the widget's bearer token on the device (no Access service token). |
@@ -37,9 +37,9 @@ Until the server side is live, the app is checked against `bin/stub-server`.
 The server belongs to the Project "Invoicing"; this repo never edits `~/scm/grekko.invoicing`. What the app needs from it, handed over as one Handoff once this spec is approved. Invoicing's alignment to the rails-nas-app Blueprint (2026-12) already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to a Service Auth policy; nothing below repeats it.
 
 1. **Turbo on every page, checked with the app's user agent.** Turbo already loads in `<head>` through importmap, no view has a `<script>` in `<body>`, and forms answer 303 or 422. Add `test/integration/native_test.rb` (`rails-hotwire-native` `files/rails/`) with the user agent `Rechnungen-App; app-version: 1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []`: every page renders 200 with Turbo in `<head>` and no `<script>` in `<body>`. `allow_browser versions: :modern` stays (depot has it too and its app passes). A submit that may take seconds (mite pull, Rechnung ausstellen, Rechnung senden) answers within about 2 s, or a native user taps twice.
-2. **`GET /native/path_configuration/ios.json`**, served from a controller behind Access and Basic Auth like every page, with exactly the rules of `path-configuration.md`. `Native::BaseController` and `Native::PathConfigurationsController` from `rails-hotwire-native` `files/rails/`, adapted to Invoicing's Basic Auth (`ApplicationController#require_http_basic_auth`), not Rails' generated authentication.
+2. **`GET /native/path_configuration/ios.json`**, served from a controller behind Access and the sign-in like every page, with exactly the rules of `path-configuration.md` (including `/session/new` with `replace_root`). `Native::BaseController` and `Native::PathConfigurationsController` from `rails-hotwire-native` `files/rails/`.
 3. **A page title on the Dashboard:** `content_for :title, "Dashboard"`. Every other page has one; the native bar shows the `<title>`, so the Dashboard would read "Rechnungssystem".
-4. **`POST /native/devices`** (only with App-Mitteilungen, open question 1) with JSON `{"apns_token": "<lowercase hex>", "environment": "sandbox" | "production"}`: upsert per token (32 to 200 hex characters), 204; 422 on bad input; 415 without `Content-Type: application/json`. Behind Access and the `invoicing_auth` cookie like every page, CSRF skipped on `/native/*` only. The app posts after the first signed-in page and on every launch.
+4. **`POST /native/devices`** (only with App-Mitteilungen, open question 1) with JSON `{"apns_token": "<lowercase hex>", "environment": "sandbox" | "production"}`: upsert per token (32 to 200 hex characters), 204; 422 on bad input; 415 without `Content-Type: application/json`. Behind Access and the session cookie like every page, CSRF skipped on `/native/*` only. The app posts after the first signed-in page and on every launch.
 5. **App-Mitteilungen sent from the NAS** (only with open question 1) over APNs with Depot's APNs key `2KDWVWC8JA` in Invoicing's credentials (the team is at Apple's key limit; decided 2026-12-14), sending as Depot does (Depot `AppMitteilung`, ADR 0018/0022; `rails-hotwire-native/reference/push.md`, "Single-user or team app"). Topic `de.grekko.invoicing-ios`, host by the token's `environment`. Two senders, each next to its mail, which stays:
    - `OverdueInvoiceMailer#overdue` (ADR-018), at the same fire time and only when it would send: `payloads/overdue.apns`.
    - `ReminderSweepJob`, whenever it sends the digest: `payloads/digest.apns`.
@@ -66,11 +66,6 @@ Native strings, German, in the String Catalogs `App/Localizable.xcstrings` and `
 | Key | Text | Where |
 |---|---|---|
 | `CFBundleDisplayName` | Rechnungen | Home Screen name (alternatives: Invoicing, Rechnungssystem) |
-| `login.title` | Anmelden | Basic Auth sheet title |
-| `login.user` | Benutzer | Basic Auth sheet |
-| `login.password` | Passwort | Basic Auth sheet |
-| `login.submit` | Anmelden | Basic Auth sheet |
-| `login.failed` | Benutzer oder Passwort falsch. | Basic Auth sheet (AB-3) |
 | `error.offline.title` | Keine Verbindung | connection error (AB-10) |
 | `error.offline.body` | Rechnungen ist nicht erreichbar. | connection error |
 | `error.retry` | Erneut versuchen | connection error |

@@ -8,6 +8,10 @@
     {
       "patterns": ["/new$", "/edit$"],
       "properties": { "pull_to_refresh_enabled": false }
+    },
+    {
+      "patterns": ["/session/new$"],
+      "properties": { "presentation": "replace_root" }
     }
   ]
 }

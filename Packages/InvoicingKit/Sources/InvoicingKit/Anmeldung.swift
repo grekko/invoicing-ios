@@ -1,11 +1,11 @@
 import Foundation
 
-/// The pure parts of the Anmeldung (spec anmeldung-and-browse.md): which auth challenge gets the native Basic Auth sheet, and how long
+/// The pure parts of the Anmeldung (spec anmeldung-and-browse.md): which page is Invoicing's own sign-in, and how long
 /// the Access cookie lives.
 public enum Anmeldung {
-    /// Only Invoicing's own HTTP Basic challenge gets the sheet; server trust and any other host keep the default.
-    public static func isBasicChallenge(host: String, method: String, base: URL) -> Bool {
-        method == NSURLAuthenticationMethodHTTPBasic && host == base.host()
+    /// Invoicing's own sign-in page (Rails 8 authentication): a page that loads, but is no signed-in page (AB-2, AM-3).
+    public static func isSignInPage(_ url: URL, base: URL) -> Bool {
+        url.host() == base.host() && url.path() == "/session/new"
     }
 
     /// The `exp` of a JWT such as `CF_Authorization`: the end of the Access session.
