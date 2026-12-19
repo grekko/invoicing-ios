@@ -18,7 +18,7 @@
   ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
   STUB_TABS_FILE names a file holding such a list, read at every page, so the list can change while the app runs.
 - Behind Access, Invoicing's own login as in its SessionsController (Rails 8 authentication): a signed-out request is a
-  302 to `/session/new` (title "Anmelden", fields `email_address` and `password`: `invoicing` / `stub`, or STUB_USER /
+  302 to `/session/new` (title "Anmelden", fields `email_address` and `password`: `invoicing@example.de` / `stub`, or STUB_USER /
   STUB_PASSWORD). `POST /session` sets the permanent `session_id` cookie and answers 302 to the page asked for
   (else `/`); a wrong password is a 302 back to `/session/new` with the flash "E-Mail-Adresse oder Passwort stimmt
   nicht." The "Abmelden" button on Einstellungen posts `/session` with `_method=delete`: 303 to `/session/new`, cookie gone.
@@ -28,18 +28,18 @@
 - GET /api/v1/widget plays the widget endpoint outside the login: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
   STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
-- GET /__logout drops every Access token, GET /__basic_logout every session.
+- GET /__logout drops every Access token, GET /__session_logout every session.
 
 Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
-import base64, glob, json, os, secrets, sys, threading, time
+import base64, glob, json, os, secrets, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # 0: the OS picks a free port; set below once bound
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-USER, PASSWORD = os.environ.get("STUB_USER", "invoicing"), os.environ.get("STUB_PASSWORD", "stub")
+USER, PASSWORD = os.environ.get("STUB_USER", "invoicing@example.de"), os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_KEY = os.environ.get("STUB_WIDGET_KEY", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
 BYPASS_GONE = os.environ.get("STUB_BYPASS_GONE") == "1"
@@ -112,7 +112,8 @@ def page(title, body, turbo=True):
     script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE if turbo else ""
     hidden = " hidden" if os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "") else ""
     links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in tabs())
-    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo else ""
+    # the layout renders the nav only with a session (the sign-in page has none)
+    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo and request.signed_in else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
@@ -152,6 +153,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.access_ok():
             return None
         if self.cookies.get("session_id") not in sessions:
+            if self.path.startswith("/native/"):  # Native::BaseController#request_authentication: a bare 401, no return_to
+                self.send(401)
+                return None
             return_to[0] = self.path
             self.redirect("/session/new")  # Rails 8's `request_authentication`
             return None
@@ -173,6 +177,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def note_agent(self):
         request.agent = self.headers.get("User-Agent", "")
+        request.signed_in = self.cookies.get("session_id") in sessions
         if request.agent not in agents:
             agents.add(request.agent)
             print(f"  user agent: {request.agent}", flush=True)
@@ -191,12 +196,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/cdn-cgi/access/authorized":
             return self.redirect(query.get("redirect_url", ["/"])[0],
                                  [("Set-Cookie", f"CF_Authorization={query['token'][0]}; Path=/; HttpOnly")])
-        if url.path == "/api/v1/widget":  # outside Basic Auth, like Invoicing's Api::BaseController
+        if url.path == "/api/v1/widget":  # outside the login, like Invoicing's Api::BaseController
             return self.widget()
         if url.path == "/__logout":
             tokens.clear()
             return self.send(200, b"Access logged out\n", "text/plain")
-        if url.path == "/__basic_logout":
+        if url.path == "/__session_logout":
             sessions.clear()
             return self.send(200, b"session dropped\n", "text/plain")
         if url.path == "/session/new":
@@ -303,7 +308,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+class Server(ThreadingHTTPServer):
+    def server_bind(self):  # HTTPServer's looks the name up with socket.getfqdn, which took 35 s on a Mac (G-SRV-6)
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
+
+server = Server(("127.0.0.1", PORT), Handler)
 PORT = server.server_address[1]
 print(f"Stub Invoicing on http://localhost:{PORT} (sign-in {USER}/{PASSWORD}), fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
 server.serve_forever()

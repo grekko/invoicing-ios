@@ -72,7 +72,7 @@ final class LoginViewController: UIViewController, WKNavigationDelegate {
         finished = true
         log.info("Login done at \(landed.path(), privacy: .public)")
         Task { await NativeClient.keepAccessCookie() }  // a no-op without the Access cookie
-        done(AppConfig.destination(of: landed) == .app ? landed : AppConfig.base)
+        done(landed)
     }
 }
 

@@ -7,7 +7,7 @@ Invoicing serves `GET /native/path_configuration/ios.json` from a controller (co
   "rules": [
     { "patterns": [".*"], "properties": { "context": "default", "pull_to_refresh_enabled": true } },
     { "patterns": ["/new$", "/edit$"], "properties": { "pull_to_refresh_enabled": false } },
-    { "patterns": ["^/session/new$"], "properties": { "presentation": "replace_root", "pull_to_refresh_enabled": false } } ] }
+    { "patterns": ["/session/new$"], "properties": { "presentation": "replace_root" } } ] }
 ```
 
 - `.*`: every page opens in the default context with pull to refresh.

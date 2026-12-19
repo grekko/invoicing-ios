@@ -2,7 +2,7 @@ import Foundation
 import InvoicingKit
 import WebKit
 
-/// Sends native requests with the web views' cookies (`CF_Authorization`, `invoicing_auth`; spec AB-9, AB-11, DF-1).
+/// Sends native requests with the web views' cookies (`CF_Authorization`, `session_id`; spec AB-9, AB-11, DF-1).
 enum NativeClient {
     /// The request with Invoicing's cookies from the web views' data store; `HTTPCookieStorage` may not have them.
     @MainActor

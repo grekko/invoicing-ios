@@ -130,8 +130,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A page rendered in `controller`, `landed` as the web view ended up. Only this proves the sign-in (spec AB-9): a
     /// visit that failed (500, no network) also reaches `requestDidFinish`.
     func pageRendered(landed: URL, in controller: UIViewController) {
-        guard tabBar != nil, AppConfig.destination(of: landed) == .app,
-              !Anmeldung.isSignInPage(landed, base: AppConfig.base) else { return }
+        // A session that ended or expired: a cold boot, a pull to refresh or a reload lands on the sign-in page without a
+        // proposal, so every tab gives way here (NT-15).
+        if Anmeldung.isSignInPage(landed, base: AppConfig.base) {
+            showLogin(landed)
+            return
+        }
+        guard tabBar != nil, AppConfig.destination(of: landed) == .app else { return }
         // The first load of the server's path configuration ran before any login, so it got a redirect; the cookies
         // are in place now (spec path-configuration.md).
         if !pathConfigurationReloaded {
@@ -187,10 +192,6 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     func requestDidFinish(at url: URL) {
-        if Anmeldung.isSignInPage(url, base: AppConfig.base) {  // a session that expired or ended: every tab gives way (NT-15)
-            showLogin(url)
-            return
-        }
         guard tabBar != nil, AppConfig.destination(of: url) == .app,
               let target = held.pageLoaded(url) else {
             preloadNext()  // nothing to open: preloading may go on (it waited while a target was held)
