@@ -11,3 +11,4 @@ tmp/
 *.xcodeproj/
 .build/
 .swiftpm/
+/build-*/
