@@ -52,6 +52,14 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 - Write a new ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off. Name it `NNNN-slug.md`, one past the highest number.
 - Changing what an ADR decides, or what a glossary term means, needs the user's approval.
 
+### Secrets
+
+This repository is public. Never commit secrets, signing assets (`.p8`, `.p12`, `.cer`, `.pem`, `.key`, `.mobileprovision`, `.keychain-db`, `.env*`), private LAN/Tailscale IPs, other apps' key IDs, or real customer/invoice data — including in `docs/`, ADRs, fixtures, logs, or screenshots.
+
+- **Where secrets live instead:** App Store Connect API key (`AuthKey_<ASC_KEY_ID>.p8`), config (`ASC_*`), and signing keychain live under `~/.appstoreconnect/` or env vars; provisioning profiles in `~/Library/MobileDevice/Provisioning Profiles/`; the Rechnungs-Widget bearer token in the Mac Keychain and the device's shared Keychain group; the APNs `.p8` key on the server side, never here.
+- **Pre-commit guard:** `bin/git-hooks/pre-commit` runs `gitleaks` on staged diffs (`brew install gitleaks`; setup: `git config core.hooksPath bin/git-hooks`). Never pass `--no-verify` to silence a real finding.
+- **If a secret slips in:** Stop immediately. Remove unpushed local commits before pushing; if pushed, treat it as compromised, notify the Main Operator to **rotate/revoke first**, then scrub history (`git filter-repo` + force-push + GitHub cache purge). Never rely on a revert commit alone.
+
 ### Git
 
 - Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass. It can run past the Bash tool's 600 s limit: run it with `run_in_background`.
