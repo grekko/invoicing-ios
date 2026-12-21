@@ -1,6 +1,7 @@
 import Foundation
 
-/// Where a link opens (spec AB-1, AB-7, DF-1): Invoicing's pages in Hotwire, an invoice PDF or mite export in a native preview, every other site in a Safari sheet inside the app.
+/// Where a link opens (spec AB-1, AB-7, DF-1): Invoicing's pages in Hotwire, an invoice PDF or mite export in a
+/// native preview, every other site in a Safari sheet inside the app.
 public enum LinkPolicy {
     public enum Destination: Equatable, Sendable {
         case app

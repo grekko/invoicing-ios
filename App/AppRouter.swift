@@ -223,9 +223,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 }
 
-/// Decides every route with InvoicingKit's LinkPolicy (spec AB-1, AB-7, DF-1). Replaces Hotwire's default handlers:
-/// Hotwire's defaults would open a foreign link in SFSafariViewController, which doesn't share the app's cookies,
-/// and ours decides every other route here.
+/// Decides every route with InvoicingKit's LinkPolicy (spec AB-1, AB-7, DF-1). Replaces Hotwire's default handlers
+/// so every route goes through LinkPolicy: files open in a native preview, other sites in a Safari sheet, mailto/tel
+/// in their app.
 struct LinkPolicyRouteHandler: RouteDecisionHandler {
     let name = "link-policy"
 

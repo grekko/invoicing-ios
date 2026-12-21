@@ -23,12 +23,10 @@ public struct Keychain: Sendable {
 
     public init(accessGroup: String) { self.accessGroup = accessGroup }
 
-    func base(_ account: Account) -> [String: Any] { deleteQuery(account.rawValue) }
-
-    func deleteQuery(_ account: String) -> [String: Any] {
+    func base(_ account: Account) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: Self.service,
-         kSecAttrAccount as String: account,
+         kSecAttrAccount as String: account.rawValue,
          kSecAttrAccessGroup as String: accessGroup,
          kSecUseDataProtectionKeychain as String: true]
     }

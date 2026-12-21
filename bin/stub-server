@@ -32,7 +32,7 @@ Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard 
 """
 import glob, json, os, secrets, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # 0: the OS picks a free port; set below once bound
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -96,16 +96,16 @@ def make_pdf(text):
 PDF = make_pdf("Rechnung Stub")
 
 
-def page(title, body, turbo=True):
+def page(title, body):
     """Invoicing's layout (app/views/layouts/application.html.erb): the title, Turbo in <head>, the web nav."""
     time.sleep(float(os.environ.get("PAGE_DELAY", 0)))
     notices = "".join(f'<div role="alert">{n}</div>' for n in flash)
     flash.clear()
-    script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE if turbo else ""
+    script = '<script type="module" src="/turbo.min.js"></script>' + BRIDGE
     hidden = " hidden" if os.environ.get("STUB_HIDE_NAV") == "1" and "native-tabs/" in getattr(request, "agent", "") else ""
     links = " · ".join(f'<a href="{p}" data-native-tab-icon="{i}">{t}</a>' for t, p, i in tabs())
     # the layout renders the nav only with a session (the sign-in page has none)
-    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if turbo and request.signed_in else ""
+    nav = f'<nav class="app-nav"{hidden}><strong><a href="/">Rechnungssystem</a></strong> {links}</nav>' if request.signed_in else ""
     return f"""<!DOCTYPE html><html lang="de"><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">{script}</head>
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, page("Anmelden", f"<article><h1>Anmelden</h1>{form}</article>").encode())
 
     def widget(self):
-        sent = [h for h in ("Authorization",) if self.headers.get(h)]
+        sent = ["Authorization"] if self.headers.get("Authorization") else []
         print(f"  api headers: {', '.join(sent) or 'none'}", flush=True)
         if WIDGET_REDIRECT:
             return self.redirect("/session/new")

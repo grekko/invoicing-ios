@@ -12,4 +12,4 @@ Amended 2026-12-14 (Brief "Widgets: adopt the blueprint's one widget pattern", a
 
 Factual update (2026-12-20): Cloudflare Access was removed from `invoicing.grekko.de` on 2026-12-20. There is no longer an Access Bypass or Access layer in front of the server: the widget endpoint stands on its rate limit (60 per minute before the token check) and a 512-bit bearer token (constant-time compare) alone. The decision above (shared Keychain group holding only `api-token`, `NSFileProtectionComplete` on the widget extension, and legacy cleanup of `cf-access-client-*` items) is unchanged.
 
-Factual update (2026-12-21): the launch-time cleanup of the `cf-access-client-*` items is removed from the app; every build since 2026-12-14 ran it. The decision above is otherwise unchanged.
+Amended 2026-12-21 (Brief "Remove the dead Cloudflare Access login code", approved by the Main Operator): the launch-time cleanup of the `cf-access-client-*` items is removed from the app; every build since 2026-12-14 ran it. The decision above is otherwise unchanged.
