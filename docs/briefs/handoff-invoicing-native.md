@@ -1,14 +1,16 @@
 Invoicing: server side for the Rechnungen-App (iPhone, Hotwire Native): native test, path configuration, /native/devices, App-Mitteilungen from the NAS, widget tokens in docs/api.md
 
+> **Historical Handoff brief (2026-12-13):** Kept for history. Cloudflare Access was removed from `invoicing.grekko.de` on 2026-12-20, and HTTP Basic Auth was replaced by Invoicing's Rails 8 login (`/session/new`). Today pages and `/native/*` are behind Invoicing's Rails login alone (pages redirect to `/session/new`, `/native/*` answer 401 without a session; only `/session/new` (throttled) and `/up` are public), and `GET /api/v1/widget` stands on its rate limit (60 per minute before the token check) and a 512-bit bearer token (constant-time compare) alone.
+
 ## Why
 On 2026-12-13 the Main Operator asked for an iOS companion app for Invoicing (repo `grekko/invoicing-ios`, Project "Invoicing iOS", Blueprint `rails-companion-ios`). It shows Invoicing's web UI through Hotwire Native and adds the Rechnungs-Widget and App-Mitteilungen. The Main Operator approved its Specification on 2026-12-13; the contract below is its section "Contract with Invoicing" (`~/scm/invoicing-ios/docs/spec/README.md`). The app is built in parallel against `bin/stub-server`.
 
 ## Agreed with the Main Operator (do not reopen)
 - App-Mitteilungen in v1: the overdue notice and the daily reminder digest, each sent next to its mail, which stays (the Main Operator, 2026-12-13).
-- The Scriptable widget (`grekko.scriptable-widgets`, `widgets/invoicing.js`) retires once the Rechnungs-Widget shows live data on the iPhone (the Main Operator, 2026-12-13). Until then it keeps working as the Service Auth switch for `/api` leaves it.
+- The Scriptable widget (`grekko.scriptable-widgets`, `widgets/invoicing.js`) retires once the Rechnungs-Widget shows live data on the iPhone (the Main Operator, 2026-12-13). Until then it keeps sharing `widget_api.token` against `/api/v1/widget`.
 - `GET /api/v1/widget` keeps its shape (ADR-021). The app reads `generated_at`, `year`, `open`, `overdue` (with `max_days_overdue`), `drafts`, `paid_ytd` and `invoices[]` (`id`, `number`, `customer`, `gross`, `due_date`, `days_overdue`, `overdue`).
 
-Your alignment to the rails-nas-app Blueprint already covers `docs/api.md`, the ping endpoint and moving `invoicing.grekko.de/api` from the Bypass to Service Auth. Nothing here repeats it; the app's widget sends the bearer token only, so it works before and after that switch (see `handoff-invoicing-widget-bypass.md` for the Bypass).
+*(Historical note: when written on 2026-12-13, `invoicing.grekko.de` was behind Cloudflare Access with a Bypass on `/api`; Access was removed from `invoicing.grekko.de` on 2026-12-20, and the widget endpoint now stands on its rate limit and a 512-bit bearer token alone.)*
 
 ## Work
 Follow `~/.claude/skills/rails-hotwire-native/SKILL.md`, "Add a native app to an existing Rails app", with these specifics:
