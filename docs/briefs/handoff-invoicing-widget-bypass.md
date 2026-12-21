@@ -1,5 +1,7 @@
 Invoicing: narrow the Cloudflare Access Bypass from all of `/api` to exactly `/api/v1/widget`, the rest of `/api` under Service Auth
 
+> **Superseded (2026-12-20):** Cloudflare Access was removed from `invoicing.grekko.de` on 2026-12-20. Today the widget endpoint (`GET /api/v1/widget`) stands on its rate limit (60 per minute before the token check) and a 512-bit bearer token (constant-time compare) alone, and `/api/*` uses bearer tokens with no Access Bypass or Service Auth layer. The original 2026-12-14 Handoff brief is kept below for history.
+
 ## Why
 The Main Operator approved (2026-12-14) one widget pattern for every companion app: the widget calls `GET /api/v1/widget` with its own read-only bearer token `widget_api.token` and nothing else; no Cloudflare service token goes on the iPhone (`rails-nas-app/reference/api.md`, rules 6 and 8 and "The widget endpoint"; `rails-companion-ios/reference/native-api.md`, "The widget pattern"). The iOS side (repo `grekko/invoicing-ios`) sends the bearer token only and maps a 3xx to "Zugang fehlt", so it works under today's Bypass on all of `/api` and after this change alike.
 
