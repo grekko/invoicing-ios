@@ -1,0 +1,430 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">Rechnungen — Invoicing iOS</title>
+  <desc id="banner-desc">Banner for Rechnungen (Invoicing iOS), the native iPhone and iPad companion app for the Invoicing web app, featuring the app icon, iPhone PDF preview with native tab bar, iPad overview, and dark Rechnungs-Widget.</desc>
+
+  <defs>
+    <!-- Outer rounded banner clip -->
+    <clipPath id="banner-clip">
+      <rect x="0" y="0" width="1280" height="400" rx="24"/>
+    </clipPath>
+
+    <!-- Main canvas gradient derived from AppIcon.png (#196BCB -> #1252A8 -> #0A3885) -->
+    <linearGradient id="bg-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#061A42"/>
+      <stop offset="46%" stop-color="#0C3A85"/>
+      <stop offset="100%" stop-color="#196BCB"/>
+    </linearGradient>
+
+    <!-- Atmospheric light accents -->
+    <radialGradient id="glow-devices" cx="76%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#4A9FF5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#2A78D6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0C3A85" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow-cyan" cx="92%" cy="10%" r="28%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow-icon" cx="11%" cy="35%" r="24%">
+      <stop offset="0%" stop-color="#3987E5" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#061A42" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle inner border gradient -->
+    <linearGradient id="rim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.28"/>
+    </linearGradient>
+
+    <!-- App icon gradient (faithful to AppIcon.png) -->
+    <linearGradient id="icon-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#196BCB"/>
+      <stop offset="52%" stop-color="#1252A8"/>
+      <stop offset="100%" stop-color="#0A3885"/>
+    </linearGradient>
+
+    <!-- Accent divider -->
+    <linearGradient id="accent-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Dark widget surface -->
+    <linearGradient id="widget-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171B24"/>
+      <stop offset="100%" stop-color="#0E1015"/>
+    </linearGradient>
+
+    <!-- Device bezel rim -->
+    <linearGradient id="bezel-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5CCFA" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#4B72A6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.40"/>
+    </linearGradient>
+
+    <!-- Subtle architectural grid fade -->
+    <pattern id="ledger-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#FFFFFF" stroke-width="0.75" stroke-opacity="0.045"/>
+    </pattern>
+
+    <!-- Soft elevation shadows (standard feGaussianBlur for universal SVG rendering) -->
+    <filter id="shadow-lg" x="-15%" y="-15%" width="135%" height="145%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="12"/>
+      <feOffset dx="0" dy="14" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.42"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="shadow-md" x="-15%" y="-15%" width="135%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dx="0" dy="8" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.34"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="shadow-sm" x="-15%" y="-15%" width="135%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.5"/>
+      <feOffset dx="0" dy="3" result="offsetblur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.22"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Screen clips -->
+    <clipPath id="ipad-screen-clip">
+      <rect x="802" y="48" width="414" height="284" rx="14"/>
+    </clipPath>
+
+    <clipPath id="iphone-screen-clip">
+      <rect x="681" y="71" width="166" height="300" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#banner-clip)">
+    <!-- Base luminous background -->
+    <rect x="0" y="0" width="1280" height="400" fill="url(#bg-grad)"/>
+    <rect x="0" y="0" width="1280" height="400" fill="url(#ledger-grid)"/>
+    <rect x="0" y="0" width="1280" height="400" fill="url(#glow-devices)"/>
+    <rect x="0" y="0" width="1280" height="400" fill="url(#glow-cyan)"/>
+    <rect x="0" y="0" width="1280" height="400" fill="url(#glow-icon)"/>
+
+    <!-- Subtle decorative concentric arcs on right for visual depth -->
+    <circle cx="995" cy="210" r="245" fill="none" stroke="#93C5FD" stroke-width="1" stroke-opacity="0.08"/>
+    <circle cx="995" cy="210" r="325" fill="none" stroke="#93C5FD" stroke-width="1" stroke-opacity="0.05"/>
+
+    <!-- ================================================================ -->
+    <!-- LEFT COLUMN: APP ICON, BRANDING, TAGLINE & FEATURE PILLS          -->
+    <!-- ================================================================ -->
+
+    <!-- App Icon (faithful vector recreation of AppIcon.png) -->
+    <g transform="translate(72, 82)" filter="url(#shadow-md)">
+      <rect x="0" y="0" width="84" height="84" rx="19" fill="url(#icon-grad)"/>
+      <rect x="0.75" y="0.75" width="82.5" height="82.5" rx="18.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.2"/>
+
+      <!-- White paper sheet with dog-eared top-right corner (faithful AppIcon.png proportions) -->
+      <g filter="url(#shadow-sm)">
+        <path d="M 21.5 14.5 H 52.0 L 62.5 25.0 V 69.5 H 21.5 Z" fill="#FFFFFF"/>
+        <path d="M 52.0 14.5 V 25.0 H 62.5 Z" fill="#CCDBF0"/>
+      </g>
+
+      <!-- Three light blue-gray document header bars -->
+      <rect x="26.5" y="25.0" width="21.0" height="2.3" fill="#B8C9E3"/>
+      <rect x="26.5" y="29.8" width="25.8" height="2.3" fill="#B8C9E3"/>
+      <rect x="26.5" y="34.6" width="16.0" height="2.3" fill="#B8C9E3"/>
+
+      <!-- Bold Euro glyph in #0F4DA8 (outlined path, generous bottom margin like AppIcon.png) -->
+      <g fill="#0F4DA8" transform="translate(0, -4.6) scale(0.95) translate(2.1, 2.7)">
+        <path d="M 48.2 46.8 C 46.7 46.1 45.0 45.7 43.3 45.7 C 37.9 45.7 34.4 49.4 34.0 54.8 H 31.2 V 57.1 H 33.9 C 33.9 57.5 33.9 58.1 34.0 58.5 H 31.2 V 60.8 H 34.2 C 35.1 65.7 38.6 68.9 43.6 68.9 C 45.4 68.9 47.0 68.5 48.3 67.8 V 64.0 C 47.0 64.8 45.5 65.2 43.9 65.2 C 40.9 65.2 38.9 63.5 38.2 60.8 H 46.1 V 58.5 H 37.9 C 37.8 58.0 37.8 57.5 37.8 57.1 H 46.1 V 54.8 H 38.1 C 38.7 51.6 40.7 49.4 43.8 49.4 C 45.4 49.4 46.9 49.8 48.2 50.6 Z"/>
+      </g>
+    </g>
+
+    <!-- Eyebrow & Hero Title -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif">
+      <text x="176" y="106" font-size="12.5" font-weight="600" letter-spacing="2.3" fill="#93C5FD">INVOICING iOS  ·  iPHONE &amp; iPAD</text>
+      <text x="174" y="160" font-size="56" font-weight="700" letter-spacing="-1.6" fill="#FFFFFF">Rechnungen</text>
+
+      <!-- One-line Tagline -->
+      <text x="72" y="216" font-size="19.5" font-weight="400" letter-spacing="-0.15" fill="#DCEAFF">Native iPhone &amp; iPad companion for the Invoicing web app</text>
+    </g>
+
+    <!-- Subtle cyan accent rule -->
+    <rect x="72" y="242" width="64" height="2.5" rx="1.25" fill="url(#accent-line)"/>
+
+    <!-- Feature Pills (4 native additions, optically balanced padding) -->
+    <g transform="translate(72, 272)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="500" fill="#EFF6FF">
+      <!-- Pill 1: Tab Bar -->
+      <g>
+        <rect x="0" y="0" width="96" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+        <rect x="14" y="11" width="14" height="12" rx="2.5" fill="none" stroke="#7DD3FC" stroke-width="1.5"/>
+        <line x1="14" y1="19" x2="28" y2="19" stroke="#7DD3FC" stroke-width="1.3"/>
+        <text x="35" y="21.5">Tab Bar</text>
+      </g>
+
+      <!-- Pill 2: Quick Look PDF -->
+      <g transform="translate(106, 0)">
+        <rect x="0" y="0" width="140" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+        <path d="M 15 10.5 H 22 L 26 14.5 V 23.5 H 15 Z" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M 22 10.5 V 14.5 H 26" fill="none" stroke="#7DD3FC" stroke-width="1.3" stroke-linejoin="round"/>
+        <text x="33" y="21.5">Quick Look PDF</text>
+      </g>
+
+      <!-- Pill 3: Push -->
+      <g transform="translate(256, 0)">
+        <rect x="0" y="0" width="78" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+        <path d="M 20 11 C 17.5 11 16 12.8 16 15.2 V 19 L 14.5 21 H 25.5 L 24 19 V 15.2 C 24 12.8 22.5 11 20 11 Z" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M 18.6 22.8 C 19.1 23.7 20.9 23.7 21.4 22.8" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="33" y="21.5">Push</text>
+      </g>
+
+      <!-- Pill 4: WidgetKit -->
+      <g transform="translate(344, 0)">
+        <rect x="0" y="0" width="106" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+        <rect x="14" y="11" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#7DD3FC" stroke-width="1.4"/>
+        <rect x="21.5" y="11" width="5.5" height="5.5" rx="1.4" fill="none" stroke="#7DD3FC" stroke-width="1.4"/>
+        <rect x="14" y="18.5" width="13" height="4.5" rx="1.4" fill="none" stroke="#7DD3FC" stroke-width="1.4"/>
+        <text x="34" y="21.5">WidgetKit</text>
+      </g>
+    </g>
+
+    <!-- ================================================================ -->
+    <!-- RIGHT COLUMN: iPAD + iPHONE (TAB BAR & PDF) + RECHNUNGS-WIDGET   -->
+    <!-- ================================================================ -->
+
+    <!-- LAYER 1: iPad Landscape Shell (back-right) -->
+    <g filter="url(#shadow-lg)">
+      <!-- Aluminum frame -->
+      <rect x="792" y="38" width="434" height="304" rx="22" fill="#0B111E" stroke="url(#bezel-rim)" stroke-width="1.5"/>
+
+      <!-- Screen content -->
+      <g clip-path="url(#ipad-screen-clip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+        <!-- Light canvas (LaunchBackground light #F6F6F4) -->
+        <rect x="802" y="48" width="414" height="284" fill="#F6F6F4"/>
+
+        <!-- Top navigation header -->
+        <rect x="802" y="48" width="414" height="40" fill="#FFFFFF"/>
+        <line x1="802" y1="88" x2="1216" y2="88" stroke="#E5E7EB" stroke-width="1"/>
+        <text x="872" y="73" font-size="13" font-weight="700" fill="#0F172A">Übersicht</text>
+        <!-- Primary accent button (+ Neue Rechnung) -->
+        <rect x="1116" y="57" width="84" height="22" rx="6" fill="#2A78D6"/>
+        <text x="1158" y="71.5" text-anchor="middle" font-size="10" font-weight="600" fill="#FFFFFF">+ Rechnung</text>
+
+        <!-- 3 KPI summary cards -->
+        <!-- Card 1: Offen -->
+        <rect x="870" y="99" width="104" height="50" rx="8" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="0.9"/>
+        <text x="881" y="114" font-size="8.5" font-weight="500" fill="#64748B">Offen (3)</text>
+        <text x="881" y="136" font-size="15" font-weight="700" fill="#0F4DA8">4.800 €</text>
+
+        <!-- Card 2: Überfällig (amber + triangle icon, colour-deficiency safe) -->
+        <rect x="983" y="99" width="104" height="50" rx="8" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="0.9"/>
+        <path d="M 994 114 L 997.5 107.8 L 1001 114 Z" fill="#D97706"/>
+        <text x="1005" y="114" font-size="8.5" font-weight="600" fill="#B45309">Überfällig</text>
+        <text x="994" y="136" font-size="15" font-weight="700" fill="#B45309">650 €</text>
+
+        <!-- Card 3: Bezahlt 2026 (cyan/blue, never green) -->
+        <rect x="1096" y="99" width="104" height="50" rx="8" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="0.9"/>
+        <text x="1107" y="114" font-size="8.5" font-weight="500" fill="#64748B">Bezahlt 2026</text>
+        <text x="1107" y="136" font-size="15" font-weight="700" fill="#0369A1">28.400 €</text>
+
+        <!-- Invoice list card -->
+        <rect x="870" y="159" width="330" height="156" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="0.9"/>
+        <!-- Table header -->
+        <text x="883" y="177" font-size="8.5" font-weight="600" letter-spacing="0.5" fill="#94A3B8">RECHNUNG</text>
+        <text x="1058" y="177" font-size="8.5" font-weight="600" letter-spacing="0.5" fill="#94A3B8">BETRAG</text>
+        <text x="1130" y="177" font-size="8.5" font-weight="600" letter-spacing="0.5" fill="#94A3B8">STATUS</text>
+        <line x1="870" y1="184" x2="1200" y2="184" stroke="#F1F5F9" stroke-width="1"/>
+
+        <!-- Row 1 (fully unobstructed above widget; consistent stacked layout) -->
+        <text x="883" y="198" font-size="9.8" font-weight="600" fill="#0F172A">RE-2026-042</text>
+        <text x="883" y="209" font-size="8.2" fill="#64748B">Nordlicht GmbH</text>
+        <text x="1058" y="204" font-size="10" font-weight="600" fill="#0F172A">1.850 €</text>
+        <rect x="1128" y="192.5" width="44" height="16" rx="8" fill="#E0F2FE"/>
+        <text x="1150" y="203.5" text-anchor="middle" font-size="8.5" font-weight="600" fill="#0369A1">Offen</text>
+        <line x1="883" y1="217" x2="1188" y2="217" stroke="#F1F5F9" stroke-width="1"/>
+
+        <!-- Row 2 -->
+        <text x="883" y="233" font-size="9.8" font-weight="600" fill="#0F172A">RE-2026-041</text>
+        <text x="883" y="244" font-size="8.2" fill="#64748B">Studio Nord</text>
+        <line x1="883" y1="252" x2="1188" y2="252" stroke="#F1F5F9" stroke-width="1"/>
+
+        <!-- Row 3 -->
+        <text x="883" y="267" font-size="9.8" font-weight="600" fill="#0F172A">RE-2026-039</text>
+        <text x="883" y="278" font-size="8.2" fill="#64748B">Beispiel AG</text>
+        <line x1="883" y1="286" x2="1188" y2="286" stroke="#F1F5F9" stroke-width="1"/>
+
+        <!-- Row 4 -->
+        <text x="883" y="301" font-size="9.8" font-weight="600" fill="#0F172A">RE-2026-038</text>
+        <text x="883" y="312" font-size="8.2" fill="#64748B">Atelier West</text>
+      </g>
+    </g>
+
+    <!-- LAYER 2: iPhone Foreground (Quick Look PDF Preview + Native Tab Bar) -->
+    <g filter="url(#shadow-lg)">
+      <!-- Phone bezel -->
+      <rect x="672" y="62" width="184" height="318" rx="30" fill="#0B101D" stroke="url(#bezel-rim)" stroke-width="1.6"/>
+
+      <!-- Screen -->
+      <g clip-path="url(#iphone-screen-clip)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+        <rect x="681" y="71" width="166" height="300" fill="#F6F6F4"/>
+
+        <!-- Dynamic Island -->
+        <rect x="741" y="78" width="46" height="12" rx="6" fill="#0B101D"/>
+
+        <!-- Quick Look PDF Navigation Bar -->
+        <text x="764" y="109" text-anchor="middle" font-size="8.5" font-weight="600" fill="#0F172A">RE-2026-042.pdf</text>
+        <!-- Back chevron (left) -->
+        <path d="M 696 102.5 L 692.5 106 L 696 109.5" fill="none" stroke="#2A78D6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Share sheet icon (right) -->
+        <g stroke="#2A78D6" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 833 105 V 110.5 H 825 V 105"/>
+          <path d="M 829 107.5 V 100.5"/>
+          <path d="M 826.5 103 L 829 100.5 L 831.5 103"/>
+        </g>
+        <line x1="681" y1="117" x2="847" y2="117" stroke="#E5E7EB" stroke-width="0.8"/>
+
+        <!-- PDF Invoice Document Sheet inside Quick Look -->
+        <g filter="url(#shadow-sm)">
+          <rect x="694" y="126" width="140" height="184" rx="7" fill="#FFFFFF"/>
+        </g>
+
+        <!-- Document header inside PDF -->
+        <rect x="705" y="138" width="22" height="22" rx="5" fill="url(#icon-grad)"/>
+        <!-- Mini Euro in PDF header -->
+        <path d="M 718.6 144.6 C 718.0 144.3 717.3 144.1 716.6 144.1 C 714.4 144.1 713.0 145.6 712.8 147.8 H 711.7 V 148.8 H 712.8 C 712.8 149.0 712.8 149.2 712.8 149.4 H 711.7 V 150.4 H 712.9 C 713.3 152.4 714.7 153.7 716.7 153.7 C 717.5 153.7 718.1 153.5 718.7 153.2 V 151.6 C 718.1 152.0 717.5 152.1 716.9 152.1 C 715.6 152.1 714.8 151.4 714.5 150.4 H 717.8 V 149.4 H 714.4 C 714.4 149.2 714.4 149.0 714.4 148.8 H 717.8 V 147.8 H 714.5 C 714.7 146.5 715.6 145.6 716.8 145.6 C 717.5 145.6 718.1 145.8 718.6 146.1 Z" fill="#FFFFFF"/>
+
+        <text x="822" y="146" text-anchor="end" font-size="7.5" font-weight="700" letter-spacing="0.6" fill="#0F4DA8">RECHNUNG</text>
+        <text x="822" y="156" text-anchor="end" font-size="6.8" fill="#64748B">RE-2026-042</text>
+
+        <!-- Abstract recipient bars -->
+        <rect x="705" y="170" width="54" height="4" rx="2" fill="#CBD5E1"/>
+        <rect x="705" y="178" width="40" height="3.2" rx="1.6" fill="#E2E8F0"/>
+        <rect x="705" y="185" width="46" height="3.2" rx="1.6" fill="#E2E8F0"/>
+
+        <!-- Line items separator -->
+        <line x1="705" y1="199" x2="823" y2="199" stroke="#E2E8F0" stroke-width="0.9"/>
+
+        <!-- Item 1 -->
+        <rect x="705" y="208" width="66" height="3.6" rx="1.8" fill="#CBD5E1"/>
+        <text x="822" y="212" text-anchor="end" font-size="7.5" font-weight="500" fill="#334155">950 €</text>
+
+        <!-- Item 2 -->
+        <rect x="705" y="222" width="52" height="3.6" rx="1.8" fill="#CBD5E1"/>
+        <text x="822" y="226" text-anchor="end" font-size="7.5" font-weight="500" fill="#334155">600 €</text>
+
+        <!-- Item 3 -->
+        <rect x="705" y="236" width="60" height="3.6" rx="1.8" fill="#CBD5E1"/>
+        <text x="822" y="240" text-anchor="end" font-size="7.5" font-weight="500" fill="#334155">300 €</text>
+
+        <!-- Total box -->
+        <line x1="705" y1="254" x2="823" y2="254" stroke="#E2E8F0" stroke-width="0.9"/>
+        <rect x="705" y="263" width="118" height="24" rx="5" fill="#EFF6FF"/>
+        <text x="713" y="278" font-size="8" font-weight="600" fill="#1E3A8A">Gesamt</text>
+        <text x="815" y="278.5" text-anchor="end" font-size="9.5" font-weight="700" fill="#0F4DA8">1.850 €</text>
+
+        <!-- Footer note bar -->
+        <rect x="705" y="296" width="76" height="2.8" rx="1.4" fill="#E2E8F0"/>
+
+        <!-- Native iOS Tab Bar (Dashboard, Kunden, Rechnungen [active], Einstellungen) -->
+        <rect x="681" y="320" width="166" height="51" fill="#FFFFFF"/>
+        <line x1="681" y1="320" x2="847" y2="320" stroke="#E2E8F0" stroke-width="0.8"/>
+
+        <!-- Tab 1: Dashboard (gauge/grid) -->
+        <g transform="translate(701, 329)" stroke="#94A3B8" stroke-width="1.3" fill="none">
+          <rect x="-6.5" y="0" width="5.5" height="5.5" rx="1.2"/>
+          <rect x="1" y="0" width="5.5" height="5.5" rx="1.2"/>
+          <rect x="-6.5" y="7.5" width="5.5" height="5.5" rx="1.2"/>
+          <rect x="1" y="7.5" width="5.5" height="5.5" rx="1.2"/>
+        </g>
+        <text x="701" y="352" text-anchor="middle" font-size="5.4" font-weight="500" fill="#94A3B8">Dashboard</text>
+
+        <!-- Tab 2: Kunden (person) -->
+        <g transform="translate(740, 329)" stroke="#94A3B8" stroke-width="1.3" fill="none">
+          <circle cx="0" cy="3.5" r="2.8"/>
+          <path d="M -5.5 12.5 C -5.5 9.2 -3.1 7.6 0 7.6 C 3.1 7.6 5.5 9.2 5.5 12.5" stroke-linecap="round"/>
+        </g>
+        <text x="740" y="352" text-anchor="middle" font-size="5.4" font-weight="500" fill="#94A3B8">Kunden</text>
+
+        <!-- Tab 3: Rechnungen (ACTIVE in AccentColor #2A78D6) -->
+        <g transform="translate(781, 329)" stroke="#2A78D6" stroke-width="1.4" fill="none" stroke-linejoin="round">
+          <path d="M -5 0 H 2 L 5 3 V 13 H -5 Z" fill="#2A78D6" fill-opacity="0.14"/>
+          <line x1="-2.5" y1="6.5" x2="2.5" y2="6.5"/>
+          <line x1="-2.5" y1="9.5" x2="1.5" y2="9.5"/>
+        </g>
+        <text x="781" y="352" text-anchor="middle" font-size="5.4" font-weight="600" fill="#2A78D6">Rechnungen</text>
+
+        <!-- Tab 4: Einstellungen (sliders) -->
+        <g transform="translate(825, 329)" stroke="#94A3B8" stroke-width="1.3" fill="none" stroke-linecap="round">
+          <line x1="-5.5" y1="3.5" x2="5.5" y2="3.5"/>
+          <circle cx="-1.5" cy="3.5" r="1.8" fill="#FFFFFF"/>
+          <line x1="-5.5" y1="9.5" x2="5.5" y2="9.5"/>
+          <circle cx="2" cy="9.5" r="1.8" fill="#FFFFFF"/>
+        </g>
+        <text x="825" y="352" text-anchor="middle" font-size="5.4" font-weight="500" fill="#94A3B8">Einstellungen</text>
+
+        <!-- Home indicator -->
+        <rect x="736" y="362" width="56" height="3.2" rx="1.6" fill="#0F172A" fill-opacity="0.24"/>
+      </g>
+    </g>
+
+    <!-- LAYER 3: Dark Rechnungs-Widget (faithful to RechnungsView.swift medium widget) -->
+    <g filter="url(#shadow-lg)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif">
+      <rect x="960" y="226" width="278" height="148" rx="22" fill="url(#widget-bg)" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.2"/>
+
+      <!-- Left column: Totals & Overdue -->
+      <text x="980" y="250" font-size="10.5" font-weight="500" fill="#94A3B8">Offen</text>
+      <text x="980" y="278" font-size="24" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">4.800 €</text>
+      <text x="980" y="294" font-size="10" font-weight="500" fill="#64748B">3 Rechnungen</text>
+
+      <!-- Overdue indicator: orange + warning triangle icon (exact RW-2 rule) -->
+      <g transform="translate(980, 309)">
+        <path d="M 5.5 0.5 L 10.6 9.6 C 10.9 10.2 10.5 10.8 9.8 10.8 H 1.2 C 0.5 10.8 0.1 10.2 0.4 9.6 Z" fill="#FF9F0A"/>
+        <rect x="4.9" y="3.8" width="1.2" height="3.4" rx="0.6" fill="#111214"/>
+        <circle cx="5.5" cy="8.8" r="0.75" fill="#111214"/>
+        <text x="15" y="9.5" font-size="10" font-weight="600" fill="#FF9F0A">Überfällig 1 · 650 €</text>
+      </g>
+
+      <!-- Paid this year & timestamp -->
+      <text x="980" y="344" font-size="9.4" font-weight="500" fill="#94A3B8">Bezahlt 2026<tspan dx="6" fill="#7DD3FC" font-weight="600">28.400 €</tspan></text>
+      <text x="980" y="359" font-size="9" fill="#64748B">Aktualisiert 16:40</text>
+
+      <!-- Subtle vertical divider inside widget -->
+      <line x1="1120" y1="242" x2="1120" y2="358" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1"/>
+
+      <!-- Right column: 3 example open invoice rows (fictional placeholders; 1.850 + 2.300 + 650 = 4.800 €) -->
+      <g transform="translate(1134, 250)">
+        <!-- Row 1 -->
+        <text x="0" y="0" font-size="10" font-weight="600" fill="#F1F5F9">Nordlicht GmbH</text>
+        <text x="0" y="13" font-size="9.2" fill="#94A3B8">1.850 €</text>
+
+        <!-- Row 2 -->
+        <text x="0" y="39" font-size="10" font-weight="600" fill="#F1F5F9">Studio Nord</text>
+        <text x="0" y="52" font-size="9.2" fill="#94A3B8">2.300 €</text>
+
+        <!-- Row 3 (overdue in orange with warning triangle) -->
+        <text x="0" y="78" font-size="10" font-weight="600" fill="#F1F5F9">Beispiel AG</text>
+        <text x="0" y="91" font-size="9.2" fill="#94A3B8">650 €</text>
+        <path d="M 38 83.2 L 42 90.2 H 34 Z" fill="#FF9F0A"/>
+        <text x="45" y="91" font-size="9.2" font-weight="600" fill="#FF9F0A">4 T</text>
+      </g>
+    </g>
+
+    <!-- Crisp outer inner-rim highlight -->
+    <rect x="0.75" y="0.75" width="1278.5" height="398.5" rx="23.25" fill="none" stroke="url(#rim-grad)" stroke-width="1.5"/>
+  </g>
+</svg>
