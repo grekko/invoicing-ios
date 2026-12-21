@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Gitleaks and script checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks (pinned)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          mkdir -p "${RUNNER_TEMP}/gitleaks-bin"
+          curl -fsSL -o "${RUNNER_TEMP}/${archive}" "${url}"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check -
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/gitleaks-bin" gitleaks
+          echo "${RUNNER_TEMP}/gitleaks-bin" >> "${GITHUB_PATH}"
+
+      - name: Scan git history with gitleaks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            gitleaks git --redact=100 --no-banner --log-opts="${PR_BASE}..${PR_HEAD}"
+          else
+            gitleaks git --redact=100 --no-banner --log-opts="--all"
+          fi
+
+      - name: Check Markdown size limits
+        run: |
+          python3 bin/md-size
+          python3 bin/md-size --self-test
+
+      - name: Run helper script self-tests
+        run: |
+          bin/git-hooks/xcodegen --self-test
+          python3 bin/asc --self-test
+          bin/deploy --self-test
+          python3 bin/make-profiles --self-test
+          python3 bin/testflight-group --self-test
+          python3 bin/testflight-wait --self-test
+          bin/testflight --self-test
+
+  build-and-test:
+    name: InvoicingKit tests and Debug build
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Run InvoicingKit tests
+        working-directory: Packages/InvoicingKit
+        run: swift test
+
+      - name: Cache Swift packages
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/SourcePackages
+          key: ${{ runner.os }}-spm-${{ hashFiles('project.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install xcodegen
+
+      - name: Build unsigned Debug for iOS Simulator
+        run: |
+          xcodegen generate --quiet
+          xcodebuild -quiet -project Invoicing.xcodeproj -scheme Invoicing -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO build

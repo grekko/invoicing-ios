@@ -12,3 +12,21 @@ tmp/
 .build/
 .swiftpm/
 /build-*/
+
+# Secrets, signing assets, and local exports (never commit)
+*.p8
+*.p12
+*.cer
+*.pem
+*.key
+*.mobileprovision
+*.keychain
+*.keychain-db
+AuthKey_*.p8
+ExportOptions.plist
+.env
+.env.*
+!.env.example
+*.ipa
+*.xcarchive
+.gitleaks-report*.json

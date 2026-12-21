@@ -18,8 +18,6 @@ Keychain sharing needs no capability (team-prefix group). The entitlements need 
 Switching Push on invalidated the existing `Invoicing iOS App Store` profile (it was INVALID). It was deleted (id `S8VNYA2A98`) and `bin/make-profiles` recreated it. The stale local copy `74217f0c-….mobileprovision` in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` was decoded (name matched, no `aps-environment`) and deleted; `~/Library/MobileDevice/Provisioning Profiles/` holds only the new `44ba1fb0`.
 
 ## APNs key: none created
-The team already has two APNs keys (both Team Scoped, Sandbox & Production):
-- `2KDWVWC8JA` Depot iOS APNs
-- `379F5C574M` Command Center APNs
+The team already has two team-scoped APNs keys (Sandbox & Production), which is Apple's limit per team.
 
-No APNs key was created and no `.p8` was downloaded. Decision (2026-12-14): Invoicing reuses Depot's key `2KDWVWC8JA`.
+No APNs key was created and no `.p8` was downloaded. Decision (2026-12-14): Invoicing reuses the APNs key shared with another app of the Main Operator.

@@ -37,12 +37,12 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
     @Test func accessLoginStaysInTheApp() {  // AB-1
         #expect(destination("https://grekko.cloudflareaccess.com/cdn-cgi/access/login") == .accessLogin)
         #expect(destination("https://invoicing.grekko.de/cdn-cgi/access/authorized") == .accessLogin)
-        #expect(destination("https://portainer.grekko.de/cdn-cgi/access/authorized") == .accessLogin)
-        #expect(destination("http://portainer.grekko.de/cdn-cgi/access/authorized") == .external)
+        #expect(destination("https://other.grekko.de/cdn-cgi/access/authorized") == .accessLogin)
+        #expect(destination("http://other.grekko.de/cdn-cgi/access/authorized") == .external)
     }
 
     @Test func otherSitesAreExternal() {  // AB-7
-        #expect(destination("https://grekko.mite.de/") == .external)
+        #expect(destination("https://example.com/") == .external)
         #expect(destination("mailto:a@b.de") == .external)
         #expect(destination("http://invoicing.grekko.de/") == .external)
     }

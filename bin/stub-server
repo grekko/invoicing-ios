@@ -215,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             body = ('<h2>Offen 11.245,50 €</h2><p>Überfällig: 2 · 3.100,00 €</p>'
                     '<p><a href="/invoices/42">RE-202611-01</a> · <a href="/invoices/45">RE-202611-03</a> · '
                     '<a href="/invoices?year=2026">Alle 2026</a> · <a href="/customers/1">Acme GmbH</a></p>'
-                    '<p><a href="https://grekko.mite.de/">mite</a> · <a href="mailto:buchhaltung@example.com">E-Mail</a></p>'
+                    '<p><a href="https://example.com/">mite</a> · <a href="mailto:buchhaltung@example.com">E-Mail</a></p>'
                     '<p><a href="/kaputt">Kaputt</a> (500)</p>' + "<p>Zeile</p>" * 30)
             return self.send(200, page("Dashboard", body).encode(), headers=headers)
         if url.path == "/invoices":

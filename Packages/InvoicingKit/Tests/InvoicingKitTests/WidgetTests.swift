@@ -105,11 +105,11 @@ import Testing
     }
 
     @Test func keychainQueries() {  // decision 1, WA-5
-        let keychain = Keychain(accessGroup: "G42DG8HWAK.de.grekko.invoicing-ios.shared")
+        let keychain = Keychain(accessGroup: "TEAMID1234.de.grekko.invoicing-ios.shared")
         let add = keychain.addQuery(.apiToken, "s")
         #expect(add[kSecAttrService as String] as? String == "de.grekko.invoicing-ios.widget")
         #expect(add[kSecAttrAccount as String] as? String == "api-token")
-        #expect(add[kSecAttrAccessGroup as String] as? String == "G42DG8HWAK.de.grekko.invoicing-ios.shared")
+        #expect(add[kSecAttrAccessGroup as String] as? String == "TEAMID1234.de.grekko.invoicing-ios.shared")
         #expect(add[kSecAttrAccessible as String] as? String == kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
         #expect(add[kSecValueData as String] as? Data == Data("s".utf8))
         #expect(keychain.readQuery(.apiToken)[kSecAttrAccount as String] as? String == "api-token")
