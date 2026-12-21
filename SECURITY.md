@@ -5,7 +5,7 @@
 `invoicing-ios` is a single-operator iOS/iPadOS companion app (distributed via TestFlight) for a private self-hosted invoicing web application. There is no public hosted service, no public user accounts, and no bug bounty program.
 
 - **In scope:** vulnerabilities in the Swift source code, Xcode project configuration, widget extension, or helper scripts in this repository (for example: credential handling, Keychain configuration, URL/redirect validation, or accidental secret exposure).
-- **Out of scope:** probing, scanning, or testing against any live personal infrastructure, Cloudflare Access endpoints, or external services.
+- **Out of scope:** probing, scanning, or testing against any live personal infrastructure, production endpoints, or external services.
 
 ## Reporting a Vulnerability
 
