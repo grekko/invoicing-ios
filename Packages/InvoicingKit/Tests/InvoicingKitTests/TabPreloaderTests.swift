@@ -6,7 +6,7 @@ private let tabs = ["/", "/customers", "/invoices", "/settings"]
 
 @Suite("Preloading the other tabs one at a time after sign-in (NT-13, ADR 0004)")
 struct TabPreloaderTests {
-    /// Before any signed-in page has rendered, nothing preloads (the first one may meet the Access login).
+    /// Before any signed-in page has rendered, nothing preloads (the first one may meet the sign-in page).
     @Test func waitsUntilASignedInPageHasRendered() {
         var preloader = TabPreloader()
         #expect(preloader.next(tabs: tabs, selected: "/", loaded: ["/"]) == nil)

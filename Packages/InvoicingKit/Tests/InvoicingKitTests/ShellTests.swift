@@ -34,11 +34,9 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(destination("https://invoicing.grekko.de/invoices/new/pdf") == .app)
     }
 
-    @Test func accessLoginStaysInTheApp() {  // AB-1
-        #expect(destination("https://grekko.cloudflareaccess.com/cdn-cgi/access/login") == .accessLogin)
-        #expect(destination("https://invoicing.grekko.de/cdn-cgi/access/authorized") == .accessLogin)
-        #expect(destination("https://other.grekko.de/cdn-cgi/access/authorized") == .accessLogin)
-        #expect(destination("http://other.grekko.de/cdn-cgi/access/authorized") == .external)
+    @Test func signInPageStaysInTheApp() {  // AB-1
+        #expect(destination("https://invoicing.grekko.de/session/new") == .app)
+        #expect(destination("https://other.example/session/new") == .external)
     }
 
     @Test func otherSitesAreExternal() {  // AB-7
@@ -66,7 +64,7 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(api.classify(response(302)) == .needsLogin)
         #expect(api.classify(response(401)) == .needsLogin)
         #expect(api.classify(response(403)) == .needsLogin)
-        #expect(api.classify(response(204, url: URL(string: "https://grekko.cloudflareaccess.com/x")!)) == .needsLogin)
+        #expect(api.classify(response(204, url: URL(string: "https://other.example/x")!)) == .needsLogin)
         #expect(api.classify(response(422, headers: ["Content-Type": "application/json"])) == .failed(422))
         #expect(api.classify(nil) == .failed(nil))
     }
@@ -75,7 +73,7 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(api.classifyDownload(response(200, headers: ["Content-Type": "application/pdf"])) == .ok)
         #expect(api.classifyDownload(response(302, headers: ["Location": "/invoices/42"]))
             == .page(URL(string: "https://invoicing.grekko.de/invoices/42")!))
-        #expect(api.classifyDownload(response(302, headers: ["Location": "https://grekko.cloudflareaccess.com/cdn-cgi/access/login"]))
+        #expect(api.classifyDownload(response(302, headers: ["Location": "https://other.example/login"]))
             == .needsLogin)
         #expect(api.classifyDownload(response(200, headers: ["Content-Type": "text/html"])) == .needsLogin)
         #expect(api.classifyDownload(response(401)) == .needsLogin)
@@ -92,12 +90,6 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(Anmeldung.isSignInPage(URL(string: "https://invoicing.grekko.de/session/new")!, base: base))
         #expect(!Anmeldung.isSignInPage(URL(string: "https://invoicing.grekko.de/")!, base: base))
         #expect(!Anmeldung.isSignInPage(URL(string: "https://evil.example/session/new")!, base: base))
-    }
-
-    @Test func jwtExpiry() {  // AB-4
-        let claims = Data(#"{"exp":1800000000}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
-        #expect(Anmeldung.jwtExpiry("h.\(claims).s") == Date(timeIntervalSince1970: 1_800_000_000))
-        #expect(Anmeldung.jwtExpiry("not-a-jwt") == nil)
     }
 }
 

@@ -12,11 +12,11 @@ import Testing
         #expect(api.request(" \n") == nil)
     }
 
-    @Test func bearerAloneUnderTheBypass() throws {  // decision 6, contract item 6
+    @Test func bearerOnly() throws {  // decision 6, contract item 6
         let request = try #require(api.request(" abc\n"))
         #expect(request.url?.absoluteString == "https://invoicing.grekko.de/api/v1/widget")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer abc")
-        #expect(request.value(forHTTPHeaderField: "CF-Access-Client-Id") == nil)
+        #expect(request.value(forHTTPHeaderField: "CF-Access-Client-Id") == nil)  // retrofit check "Widget tokens"
         #expect(request.value(forHTTPHeaderField: "CF-Access-Client-Secret") == nil)
     }
 
@@ -30,9 +30,9 @@ import Testing
         #expect(api.outcome(data: nil, response: response(429)) == .keepLast)
         #expect(api.outcome(data: nil, response: response(503)) == .keepLast)
         for status in [301, 307] { #expect(api.outcome(data: nil, response: response(status)) == .needsAccess) }
-        #expect(api.outcome(data: nil, response: response(302)) == .needsAccess)  // the Access login: the Bypass is gone
+        #expect(api.outcome(data: nil, response: response(302)) == .needsAccess)  // a redirect, e.g. to the sign-in page
         #expect(api.outcome(data: Data("<html>".utf8), response: response(200, headers: ["Content-Type": "text/html"])) == .keepLast)
-        #expect(api.outcome(data: data, response: response(200, url: URL(string: "https://grekko.cloudflareaccess.com/")!, headers: json)) == .keepLast)
+        #expect(api.outcome(data: data, response: response(200, url: URL(string: "https://other.example/")!, headers: json)) == .keepLast)
         #expect(api.outcome(data: nil, response: nil) == .keepLast)
         #expect(api.outcome(data: Data(#"{"year":"x"}"#.utf8), response: response(200, headers: json)) == .keepLast)  // 200 JSON that doesn't decode
     }
@@ -114,15 +114,5 @@ import Testing
         #expect(add[kSecValueData as String] as? Data == Data("s".utf8))
         #expect(keychain.readQuery(.apiToken)[kSecAttrAccount as String] as? String == "api-token")
         #expect(keychain.readQuery(.apiToken)[kSecValueData as String] == nil)
-    }
-
-    @Test func legacyServiceTokenItems() {  // WA-4
-        let keychain = Keychain(accessGroup: "G")
-        #expect(Keychain.legacyAccounts == ["cf-access-client-id", "cf-access-client-secret"])
-        let query = keychain.deleteQuery("cf-access-client-id")
-        #expect(query[kSecAttrAccount as String] as? String == "cf-access-client-id")
-        #expect(query[kSecAttrService as String] as? String == "de.grekko.invoicing-ios.widget")
-        #expect(query[kSecAttrAccessGroup as String] as? String == "G")
-        #expect(query[kSecUseDataProtectionKeychain as String] as? Bool == true)
     }
 }

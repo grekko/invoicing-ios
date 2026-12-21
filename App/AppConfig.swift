@@ -5,7 +5,6 @@ import Foundation
 /// (`bin/stub-server`) with `xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>`.
 enum AppConfig {
     static let base: URL = debugBase ?? URL(string: "https://invoicing.grekko.de")!
-    static let access: URL = debugAccess ?? LinkPolicy.access
     static let api = NativeAPI(base: base)
 
     #if DEBUG
@@ -15,6 +14,6 @@ enum AppConfig {
     #endif
 
     static func destination(of url: URL) -> LinkPolicy.Destination {
-        LinkPolicy.destination(of: url, base: base, access: access)
+        LinkPolicy.destination(of: url, base: base)
     }
 }

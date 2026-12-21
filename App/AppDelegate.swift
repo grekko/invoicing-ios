@@ -15,7 +15,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         DebugOpen.observe()
         #endif
         FilePreview.cleanUpStaleFiles()
-        Keychain.shared.removeLegacyItems()  // the iPhone no longer holds a Cloudflare service token (spec WA-4)
         // Set before launch finishes, so the tap that launched the app reaches it (spec AM-3).
         UNUserNotificationCenter.current().delegate = self
         return true

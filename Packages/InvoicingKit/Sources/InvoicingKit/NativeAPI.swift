@@ -7,7 +7,7 @@ public struct NativeAPI: Sendable {
 
     public enum Result: Equatable, Sendable {
         case ok
-        /// Access or Invoicing's sign-in answered instead of the endpoint (AB-11).
+        /// Invoicing's sign-in answered instead of the endpoint (AB-11).
         case needsLogin
         case failed(Int?)
     }
@@ -30,7 +30,7 @@ public struct NativeAPI: Sendable {
         return request
     }
 
-    /// Success only when Invoicing itself answered 2xx with JSON or no content. A redirect (to Access), an answer from
+    /// Success only when Invoicing itself answered 2xx with JSON or no content. A redirect (to the sign-in), an answer from
     /// another host, HTML, 401 (no session) or 403 all mean a login step is missing.
     public func classify(_ response: HTTPURLResponse?) -> Result {
         guard let response else { return .failed(nil) }
@@ -46,7 +46,7 @@ public struct NativeAPI: Sendable {
     }
 
     /// A file counts only as a 200 from Invoicing that isn't HTML. A redirect is Invoicing's own "Kein PDF hinterlegt."
-    /// when it points back into Invoicing (DF-2), else Access (redirects are not followed). Another host, 401, 403 or
+    /// when it points back into Invoicing (DF-2), else the sign-in (redirects are not followed). Another host, 401, 403 or
     /// an HTML page mean a login step is missing (DF-3).
     public func classifyDownload(_ response: HTTPURLResponse?) -> Download {
         guard let response else { return .failed(nil) }

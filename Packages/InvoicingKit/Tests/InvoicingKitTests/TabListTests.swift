@@ -128,7 +128,6 @@ struct TabListMessageTests {
         #"{"tabs": [{"title": "A", "path": "https://evil.example/", "icon": "chart.bar"}]}"#,
         #"{"tabs": [{"title": "A", "path": "http://invoicing.grekko.de/", "icon": "chart.bar"}]}"#,  // another scheme
         #"{"tabs": [{"title": "A", "path": "/", "icon": "chart.bar"}, {"title": "B", "path": "/invoices/45/pdf", "icon": "doc.text"}]}"#,  // a file, not a page
-        #"{"tabs": [{"title": "A", "path": "/", "icon": "chart.bar"}, {"title": "B", "path": "/cdn-cgi/access/login", "icon": "doc.text"}]}"#,  // the Access login
         #"{"tabs": [{"title": "K", "path": "/customers", "icon": "person.2"}, {"title": "D", "path": "/", "icon": "chart.bar"}]}"#,  // the Dashboard not first
         #"{"tabs": [{"title": "A", "path": "/", "icon": ""}]}"#,                         // no icon
         #"{"tabs": [{"title": "A", "path": "/"}]}"#,
