@@ -4,7 +4,7 @@ import SafariServices
 import SwiftUI
 import UIKit
 
-/// Owns the window's root: the tab bar of Hotwire Navigators, or the Access login before it (spec anmeldung-and-browse.md,
+/// Owns the window's root: the tab bar of Hotwire Navigators, or the sign-in page before it (spec anmeldung-and-browse.md,
 /// native-tabs.md).
 /// Opens PDFs natively, holds an App-Mitteilung's target until a page has loaded signed in (spec AM-3), and shows
 /// Widget-Zugang. Invoicing's own sign-in is a web page (`/session/new`, `replace_root`), nothing native.
@@ -24,7 +24,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         start(at: AppConfig.base)
     }
 
-    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the Access login (NT-7), from the stored Tab
+    /// A fresh tab bar on the home tab (the Dashboard): at launch and after the sign-in (NT-7), from the stored Tab
     /// list, then `url` in its tab unless that is the home tab's own start.
     private func start(at url: URL) {
         let list = TabStore().load(or: .builtIn)
@@ -49,7 +49,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         preloadNext()  // a new tab preloads
     }
 
-    /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the Access login is up, and
+    /// An App-Mitteilung's page: a new screen over the current one (spec AM-1). Held while the sign-in page is up, and
     /// until a page has loaded signed in (AM-3).
     func open(_ target: PushTarget) {
         let url = target.url(base: AppConfig.base)
@@ -79,14 +79,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         }
     }
 
-    /// A file download met a login answer: reload as a cold boot, which meets Access (the route handler shows its
-    /// login) or Invoicing's sign-in page (spec DF-3).
+    /// A file download met a login answer: reload as a cold boot, which meets Invoicing's sign-in page (spec DF-3).
     func reloadForLogin(of navigator: Navigator? = nil) {
         log.info("login answer: reloading the page as a cold boot")
         (navigator ?? tabBar?.activeNavigator)?.reload()
     }
 
-    /// The Access login or Invoicing's sign-in page took over (first launch, an expired session, Abmelden in any tab):
+    /// Invoicing's sign-in page took over (first launch, an expired session, Abmelden in any tab):
     /// one login for every tab (NT-7, NT-15).
     func showLogin(_ url: URL) {
         guard !(window?.rootViewController is LoginViewController) else { return }
@@ -225,7 +224,8 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 }
 
 /// Decides every route with InvoicingKit's LinkPolicy (spec AB-1, AB-7, DF-1). Replaces Hotwire's default handlers:
-/// the Access login would otherwise open in SFSafariViewController, which doesn't share the app's cookies.
+/// Hotwire's defaults would open a foreign link in SFSafariViewController, which doesn't share the app's cookies,
+/// and ours decides every other route here.
 struct LinkPolicyRouteHandler: RouteDecisionHandler {
     let name = "link-policy"
 
@@ -236,8 +236,6 @@ struct LinkPolicyRouteHandler: RouteDecisionHandler {
         switch AppConfig.destination(of: url) {
         case .app:
             return .navigate
-        case .accessLogin:
-            MainActor.assumeIsolated { AppRouter.shared.showLogin(url) }
         case .file:
             MainActor.assumeIsolated { AppRouter.shared.openFile(url) }
         case .external:

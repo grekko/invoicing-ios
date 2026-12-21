@@ -18,9 +18,6 @@ public struct Keychain: Sendable {
         case apiToken = "api-token"
     }
 
-    /// The Cloudflare service token items of builds before 2026-12-14, deleted at launch (`removeLegacyItems`).
-    public static let legacyAccounts = ["cf-access-client-id", "cf-access-client-secret"]
-
     public static let service = "de.grekko.invoicing-ios.widget"
     public let accessGroup: String
 
@@ -68,8 +65,4 @@ public struct Keychain: Sendable {
     }
 
     public var apiToken: String? { read(.apiToken) }
-
-    public func removeLegacyItems() {
-        for account in Self.legacyAccounts { SecItemDelete(deleteQuery(account) as CFDictionary) }
-    }
 }

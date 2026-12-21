@@ -2,7 +2,7 @@ import Foundation
 import InvoicingKit
 import WebKit
 
-/// Sends native requests with the web views' cookies (`CF_Authorization`, `session_id`; spec AB-9, AB-11, DF-1).
+/// Sends native requests with the web views' cookies (`session_id`; spec AB-9, AB-11, DF-1).
 enum NativeClient {
     /// The request with Invoicing's cookies from the web views' data store; `HTTPCookieStorage` may not have them.
     @MainActor
@@ -18,7 +18,7 @@ enum NativeClient {
         return request
     }
 
-    /// Redirects are not followed, so an expired Access session shows as a redirect, not as Access's login page.
+    /// Redirects are not followed, so an expired session shows as a redirect, not as the sign-in page's HTML.
     @MainActor
     static func send(_ request: URLRequest) async -> NativeAPI.Result {
         let request = await withCookies(request)
@@ -76,22 +76,6 @@ enum NativeClient {
         }
         for cookie in HTTPCookie.cookies(withResponseHeaderFields: fields, for: url) {
             await WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie)
-        }
-    }
-
-    /// Cloudflare's docs don't say whether `CF_Authorization` is persistent. If it arrives without an expiry, WebKit
-    /// would drop it when the app quits; store it again with the `exp` of its JWT (spec AB-4).
-    @MainActor
-    static func keepAccessCookie() async {
-        let store = WKWebsiteDataStore.default().httpCookieStore
-        for cookie in await store.allCookies() where cookie.name == "CF_Authorization" && cookie.expiresDate == nil {
-            guard let expiry = Anmeldung.jwtExpiry(cookie.value), var properties = cookie.properties else { continue }
-            properties[.expires] = expiry
-            properties.removeValue(forKey: .discard)
-            if let persistent = HTTPCookie(properties: properties) {
-                await store.setCookie(persistent)
-                log.info("CF_Authorization kept until \(expiry, privacy: .public)")
-            }
         }
     }
 }

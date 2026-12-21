@@ -18,3 +18,5 @@ Rejected:
 - **Reading the nav with a page script** (depot-ios ADR 0007): it works, but it is a hand-made message handler next to Hotwire's bridge, which does the same with a named, versioned component.
 - **Live rebuild** (depot-ios): see above.
 - **Symbols in the app by path** (depot-ios): a new tab would get a generic icon until an app update.
+
+Factual update (2026-12-21): Cloudflare Access was removed from `invoicing.grekko.de` on 2026-12-20, and its handling from the app on 2026-12-21. Where this ADR says "the Access login", read Invoicing's sign-in page; a tab path of `/cdn-cgi/access/…` is no longer special. The decision is unchanged.

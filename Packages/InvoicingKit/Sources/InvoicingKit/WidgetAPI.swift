@@ -5,7 +5,7 @@ import Foundation
 public struct WidgetAPI: Sendable {
     public enum Outcome: Equatable, Sendable {
         case summary(WidgetSummary)
-        /// No bearer token, 401 (wrong bearer token), 403 or a 3xx (Access stopped the request: the Bypass is gone):
+        /// No bearer token, 401 (wrong bearer token), 403 or a 3xx (a redirect, e.g. to the sign-in page):
         /// "Zugang fehlt" (RW-4).
         case needsAccess
         /// Offline, 429, 5xx, HTML or another host: keep the last good figures (RW-5).
@@ -16,8 +16,7 @@ public struct WidgetAPI: Sendable {
 
     public init(base: URL) { self.base = base }
 
-    /// Nil without a bearer token: nothing is sent (RW-4). The bearer token is all there is: Access has a Bypass on
-    /// exactly this path.
+    /// Nil without a bearer token: nothing is sent (RW-4). The bearer token is all there is.
     public func request(_ apiToken: String?) -> URLRequest? {
         guard let token = apiToken?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else { return nil }
         var request = URLRequest(url: URL(string: "/api/v1/widget", relativeTo: base)!.absoluteURL, timeoutInterval: 15)

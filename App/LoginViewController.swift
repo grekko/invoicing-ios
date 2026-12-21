@@ -2,8 +2,8 @@ import InvoicingKit
 import UIKit
 import WebKit
 
-/// The Access login (email one-time PIN) and Invoicing's own sign-in page (`/session/new`) in a plain web view on the
-/// default data store, so the cookies they set are the ones the Hotwire web views and native requests use (spec AB-1,
+/// Invoicing's own sign-in page (`/session/new`) in a plain web view on the
+/// default data store, so the cookie it sets is the ones the Hotwire web views and native requests use (spec AB-1,
 /// AB-2). It replaces the whole tab bar (NT-7, NT-15). Done when the web view is on an Invoicing page that is not the
 /// sign-in page. Turbo submits the sign-in form without a navigation (no `didFinish`) and pushes a visit's URL before
 /// its answer, which may redirect back to the sign-in page: so a page counts when it has rendered, by Turbo's `turbo:load`.
@@ -71,7 +71,6 @@ final class LoginViewController: UIViewController, WKNavigationDelegate {
         guard !finished else { return }
         finished = true
         log.info("Login done at \(landed.path(), privacy: .public)")
-        Task { await NativeClient.keepAccessCookie() }  // a no-op without the Access cookie
         done(landed)
     }
 }

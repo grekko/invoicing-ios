@@ -125,8 +125,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.grekko.invoicing-ios.RechnungsWidget
         PRODUCT_NAME: RechnungsWidget
         SKIP_INSTALL: YES
-        # Override for the simulator: xcodebuild … INVOICING_BASE_URL=http://localhost:<port> (never 127.0.0.1: that is
-        # bin/stub-server's fake Access).
+        # Override for the simulator: xcodebuild … INVOICING_BASE_URL=http://localhost:<port> (not 127.0.0.1: the app and the stub use localhost).
         INVOICING_BASE_URL: https://invoicing.grekko.de
       configs:
         Debug:

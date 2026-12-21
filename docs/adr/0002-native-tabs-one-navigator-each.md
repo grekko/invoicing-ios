@@ -17,3 +17,5 @@ Rejected:
 - **One Navigator whose root changes with the selected tab:** a tab would lose its stack, scroll position and a half-typed invoice form whenever another tab is looked at.
 - **Every link to another area switches tab** (an invoice from the Dashboard opens in Rechnungen): the stack of the tab left behind is invisible and the back button no longer leads where the Main Operator came from.
 - **Hiding the bar on pushed pages:** see above.
+
+Factual update (2026-12-21): Cloudflare Access was removed from `invoicing.grekko.de` on 2026-12-20, and its handling from the app on 2026-12-21. Where this ADR says "the Access login", only Invoicing's own sign-in page (`/session/new`) remains above the tabs; the decision is unchanged.

@@ -31,4 +31,4 @@ Persona: the Main Operator. Screens: the iOS Home Screen with the Rechnungs-Widg
 
 ## Kit tests
 
-`InvoicingKit` `WidgetAPI` (the request with the bearer token only, the classification of RW-4 and RW-5 by status, content type and host) and `WidgetSummary` (decoding the fixture, euro formatting of decision 2 and RW-9, the overdue line of RW-2, rows of RW-3, the time of RW-6), against `payloads/widget.json`. Retrofit check "Widget tokens" (blueprint `retrofit-checks.md`): `WidgetTests.swift` keeps asserting that the `CF-Access-Client-*` headers are absent; that is the check's allowed "stays", not a leftover.
+`InvoicingKit` `WidgetAPI` (the request with the bearer token only, the classification of RW-4 and RW-5 by status, content type and host) and `WidgetSummary` (decoding the fixture, euro formatting of decision 2 and RW-9, the overdue line of RW-2, rows of RW-3, the time of RW-6), against `payloads/widget.json`. Retrofit check "Widget tokens" (blueprint `retrofit-checks.md`): `WidgetTests.swift` keeps asserting that the `CF-Access-Client-*` headers are absent; that is the check's allowed "stays".

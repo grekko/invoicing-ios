@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A local stand-in for invoicing.grekko.de, its Cloudflare Access login and its own sign-in page (Rails 8 authentication), for Debug builds.
+"""A local stand-in for invoicing.grekko.de, its own sign-in page (Rails 8 authentication), for Debug builds.
 
     bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
     xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>
@@ -17,23 +17,20 @@
   e.g. '[["Übersicht","/","chart.bar"],["Kunden","/customers","person.2"],["Rechnungen","/invoices","doc.text"],
   ["Einstellungen","/settings","gearshape"],["Berichte","/reports","chart.pie"]]' (`/reports` is a page here).
   STUB_TABS_FILE names a file holding such a list, read at every page, so the list can change while the app runs.
-- Behind Access, Invoicing's own login as in its SessionsController (Rails 8 authentication): a signed-out request is a
+- Invoicing's login as in its SessionsController (Rails 8 authentication): a signed-out request is a
   302 to `/session/new` (title "Anmelden", fields `email_address` and `password`: `invoicing@example.de` / `stub`, or STUB_USER /
   STUB_PASSWORD). `POST /session` sets the permanent `session_id` cookie and answers 302 to the page asked for
   (else `/`); a wrong password is a 302 back to `/session/new` with the flash "E-Mail-Adresse oder Passwort stimmt
   nicht." The "Abmelden" button on Einstellungen posts `/session` with `_method=delete`: 303 to `/session/new`, cookie gone.
-- http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie Invoicing redirects there;
-  its form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets CF_Authorization as a session
-  cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET /api/v1/widget plays the widget endpoint outside the login: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
-  STUB_BYPASS_GONE=1 it plays Access without the Bypass: a 302 to the Access login, whatever the headers.
-- GET /__logout drops every Access token, GET /__session_logout every session.
+  STUB_WIDGET_REDIRECT=1 it answers a 302 to /session/new whatever the headers (an unexpected 3xx).
+- GET /__session_logout drops every session.
 
 Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
-import base64, glob, json, os, secrets, socketserver, sys, threading, time
+import glob, json, os, secrets, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -42,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USER, PASSWORD = os.environ.get("STUB_USER", "invoicing@example.de"), os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_KEY = os.environ.get("STUB_WIDGET_KEY", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
-BYPASS_GONE = os.environ.get("STUB_BYPASS_GONE") == "1"
+WIDGET_REDIRECT = os.environ.get("STUB_WIDGET_REDIRECT") == "1"
 TURBO = os.environ.get("TURBO_JS") or next(iter(
     sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
     + sorted(glob.glob(os.path.expanduser(
@@ -73,7 +70,7 @@ BRIDGE = """<script>(() => {
   document.addEventListener("turbo:load", send)
   document.dispatchEvent(new Event("web-bridge:ready"))
 })()</script>"""
-tokens, sessions, flash, agents = set(), set(), [], set()
+sessions, flash, agents = set(), [], set()
 return_to = ["/"]  # Rails: session[:return_to_after_authenticating]
 request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
@@ -97,11 +94,6 @@ def make_pdf(text):
 
 
 PDF = make_pdf("Rechnung Stub")
-
-
-def jwt():
-    part = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
-    return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 730 * 3600, 'n': secrets.token_hex(4)})}.sig"
 
 
 def page(title, body, turbo=True):
@@ -141,17 +133,8 @@ class Handler(BaseHTTPRequestHandler):
     def cookies(self):
         return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
 
-    def access_ok(self):
-        """Behind Access: else the redirect to its login was sent."""
-        if self.cookies.get("CF_Authorization") in tokens:
-            return True
-        self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
-        return False
-
     def guard(self):
         """The headers to send when through, else None: the answer was sent already."""
-        if not self.access_ok():
-            return None
         if self.cookies.get("session_id") not in sessions:
             if self.path.startswith("/native/"):  # Native::BaseController#request_authentication: a bare 401, no return_to
                 self.send(401)
@@ -167,10 +150,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, page("Anmelden", f"<article><h1>Anmelden</h1>{form}</article>").encode())
 
     def widget(self):
-        sent = [h for h in ("Authorization", "CF-Access-Client-Id", "CF-Access-Client-Secret") if self.headers.get(h)]
+        sent = [h for h in ("Authorization",) if self.headers.get(h)]
         print(f"  api headers: {', '.join(sent) or 'none'}", flush=True)
-        if BYPASS_GONE:
-            return self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
+        if WIDGET_REDIRECT:
+            return self.redirect("/session/new")
         if self.headers.get("Authorization") != f"Bearer {WIDGET_KEY}":
             return self.send(401)
         self.send(200, open(WIDGET_PAYLOAD, "rb").read(), "application/json; charset=utf-8")
@@ -186,26 +169,15 @@ class Handler(BaseHTTPRequestHandler):
         self.note_agent()
         url = urlparse(self.path)
         query = parse_qs(url.query)
-        if self.headers.get("Host", "").startswith("127.0.0.1"):  # Cloudflare Access
-            back = query.get("redirect_url", ["/"])[0]
-            form = (f'<form method="post" action="/cdn-cgi/access/pin?redirect_url={quote(back)}">'
-                    '<p>Fake Access login: any PIN.</p><input name="pin" autofocus style="font-size:16px"><button style="font-size:16px">Sign in</button></form>')
-            return self.send(200, page("Access login", form, turbo=False).encode())
         if url.path == "/turbo.min.js" and TURBO:
             return self.send(200, open(TURBO, "rb").read(), "text/javascript")
-        if url.path == "/cdn-cgi/access/authorized":
-            return self.redirect(query.get("redirect_url", ["/"])[0],
-                                 [("Set-Cookie", f"CF_Authorization={query['token'][0]}; Path=/; HttpOnly")])
         if url.path == "/api/v1/widget":  # outside the login, like Invoicing's Api::BaseController
             return self.widget()
-        if url.path == "/__logout":
-            tokens.clear()
-            return self.send(200, b"Access logged out\n", "text/plain")
         if url.path == "/__session_logout":
             sessions.clear()
             return self.send(200, b"session dropped\n", "text/plain")
         if url.path == "/session/new":
-            return self.access_ok() and self.sign_in_form()
+            return self.sign_in_form()
         headers = self.guard()
         if headers is None:
             return
@@ -267,14 +239,7 @@ class Handler(BaseHTTPRequestHandler):
         self.note_agent()
         url = urlparse(self.path)
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.headers.get("Host", "").startswith("127.0.0.1") and url.path == "/cdn-cgi/access/pin":
-            token = jwt()
-            tokens.add(token)
-            back = parse_qs(url.query).get("redirect_url", ["/"])[0]
-            return self.redirect(f"http://localhost:{PORT}/cdn-cgi/access/authorized?token={token}&redirect_url={quote(back)}")
         if url.path == "/session":  # SessionsController#create and #destroy (button_to ... method: :delete)
-            if not self.access_ok():
-                return
             fields = {k: v[0] for k, v in parse_qs(body.decode()).items()}
             if fields.get("_method") == "delete":
                 sessions.discard(self.cookies.get("session_id"))
@@ -316,5 +281,5 @@ class Server(ThreadingHTTPServer):
 
 server = Server(("127.0.0.1", PORT), Handler)
 PORT = server.server_address[1]
-print(f"Stub Invoicing on http://localhost:{PORT} (sign-in {USER}/{PASSWORD}), fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
+print(f"Stub Invoicing on http://localhost:{PORT} (sign-in {USER}/{PASSWORD}), Turbo: {TURBO}", flush=True)
 server.serve_forever()
