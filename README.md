@@ -48,3 +48,4 @@ Stage: TestFlight (Implementation approved 2026-12-14; Specification approved 20
 - Specification: [docs/spec/README.md](docs/spec/README.md)
 - Agent and repository ground rules: [AGENTS.md](AGENTS.md)
 - Security policy: [SECURITY.md](SECURITY.md)
+- License: [MIT](LICENSE)
