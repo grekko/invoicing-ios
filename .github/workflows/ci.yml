@@ -43,15 +43,11 @@ jobs:
 
   build-and-test:
     name: InvoicingKit tests and Debug build
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      # macos-15's default Xcode is 16.4; the project needs Swift 6.2 and the iOS 26 SDK.
-      - name: Select Xcode 26.2
-        run: sudo xcode-select -s /Applications/Xcode_26.2.app
 
       - name: Run InvoicingKit tests
         working-directory: Packages/InvoicingKit
