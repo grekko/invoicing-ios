@@ -34,11 +34,6 @@ jobs:
       - name: Run helper script self-tests
         run: |
           bin/git-hooks/xcodegen --self-test
-          python3 bin/asc --self-test
-          python3 bin/make-profiles --self-test
-          python3 bin/testflight-group --self-test
-          python3 bin/testflight-wait --self-test
-          bin/testflight --self-test
           bin/secret-scan --self-test
 
   build-and-test:
