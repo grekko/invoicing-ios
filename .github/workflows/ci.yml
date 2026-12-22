@@ -23,30 +23,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install gitleaks (pinned)
-        env:
-          GITLEAKS_VERSION: "8.30.1"
-          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
-        run: |
-          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
-          mkdir -p "${RUNNER_TEMP}/gitleaks-bin"
-          curl -fsSL -o "${RUNNER_TEMP}/${archive}" "${url}"
-          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check -
-          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/gitleaks-bin" gitleaks
-          echo "${RUNNER_TEMP}/gitleaks-bin" >> "${GITHUB_PATH}"
-
-      - name: Scan git history with gitleaks
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "${EVENT_NAME}" = "pull_request" ]; then
-            gitleaks git --redact=100 --no-banner --log-opts="${PR_BASE}..${PR_HEAD}"
-          else
-            gitleaks git --redact=100 --no-banner --log-opts="--all"
-          fi
+      - name: Scan git history for secrets
+        run: bin/secret-scan
 
       - name: Check Markdown size limits
         run: |
@@ -61,13 +39,19 @@ jobs:
           python3 bin/testflight-group --self-test
           python3 bin/testflight-wait --self-test
           bin/testflight --self-test
+          bin/secret-scan --self-test
 
   build-and-test:
     name: InvoicingKit tests and Debug build
-    runs-on: macos-26
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # macos-15's default Xcode is 16.4; the project needs Swift 6.2 and the iOS 26 SDK.
+      - name: Select Xcode 26.2
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
 
       - name: Run InvoicingKit tests
         working-directory: Packages/InvoicingKit
