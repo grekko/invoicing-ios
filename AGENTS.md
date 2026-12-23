@@ -25,7 +25,7 @@ Shared blueprint rules (Simulators, helpers, Markdown size, Debug-only code): `d
 
 ## Simulators
 
-- Run, stub and drive the App: `docs/simulator-checks.md`. Read the App's output with `xcrun simctl spawn <udid> log show`; `simctl launch --console` panicked this Mac's kernel, so it is never used.
+- Run, stub and drive the App: `docs/simulator-checks.md`. Read the App's output with `bin/simulator log <udid>` (rules: `docs/blueprint-rules.md`).
 
 ## TestFlight
 
