@@ -40,7 +40,7 @@ Widget-Zugang is not a tab and not a web page: it stays a sheet over whatever is
   4. In Rechnungen open an invoice, tap "← Alle Rechnungen": the list shows "Jahr: 2026" and no invoice page behind it (NT-3).
   5. Open an invoice, tap the Rechnungen tab again: back at the list (NT-2). Tap it again: it scrolls to the top.
   6. From the Dashboard tap "Alle 2026": the Rechnungen tab is selected at the 2026 list (NT-3).
-  7. `xcrun simctl push … overdue.apns`, tap the banner: invoice 45 is pushed in Rechnungen (NT-6).
+  7. push `overdue.apns` as `docs/simulator-checks.md` step 8 says (it taps the banner): invoice 45 is pushed in Rechnungen (NT-6).
   8. `invoicing-ios://widget-access` opens Widget-Zugang over the selected tab (WA-1).
   9. Switch the simulator to dark mode (NT-9).
   10. Start the stub with `STUB_TABS_FILE=<file>`. With the app on an invoice pushed in Rechnungen, write the five-tab example from the stub's docstring (Dashboard renamed "Übersicht", a fifth "Berichte") into the file and pull to refresh: the tab bar shows the five at once, the invoice is still in Rechnungen, and Berichte opens `/reports`; the log says `tabs: new Tab list stored` and `tabs: preloading /reports`. Write a list without Rechnungen while it is selected: Übersicht is selected (NT-12).
