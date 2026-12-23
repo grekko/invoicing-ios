@@ -43,6 +43,11 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         })
         delegate = nil  // UIKit reports a selection while the tabs change: no tab starts before the router has routed
         defer { delegate = self }
+        // Workaround for an iOS bug (27.3, iPhone Duo's side bar): a shown bar keeps the kept tabs' old places, so two tabs
+        // are drawn on top of each other until a tap. `setTabs(_:animated:)` and `performBatchUpdates` do the same; a bar
+        // hidden during the change is laid out anew. Nothing is drawn in between, so it doesn't flicker.
+        isTabBarHidden = true
+        defer { isTabBarHidden = false }
         tabs = list.tabs.map { tab in
             let navigator = navigators[tab.path]!
             let item = tabs.first { $0.identifier == tab.path }
