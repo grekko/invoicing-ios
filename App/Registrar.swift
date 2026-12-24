@@ -9,6 +9,27 @@ final class Registrar {
     static let shared = Registrar()
 
     private var state = DeviceRegistration()
+    private var keyboardIsClosing = false
+    private var keyboardClosed: CheckedContinuation<Void, Never>?
+
+    /// Called from launch, or the closing after the Sign in is missed. iOS stops a closing keyboard when the permission
+    /// question comes, and on an iPhone Duo its bar then stays over the tab bar and the last tab stops answering. The
+    /// first signed-in page renders only about 40 to 80 ms after the keyboard has closed, so nothing else keeps the order.
+    /// Only a closing keyboard is waited for (`keyboardWillHide` seen, `keyboardDidHide` not yet): with none, the question
+    /// comes at once. Not "a keyboard is up": iOS posts an extra `keyboardDidHide` before the real closing.
+    func watchKeyboard() {
+        for (name, closing) in [(UIResponder.keyboardWillHideNotification, true), (UIResponder.keyboardDidHideNotification, false),
+                                (UIResponder.keyboardWillShowNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    self.keyboardIsClosing = closing
+                    guard !closing else { return }
+                    self.keyboardClosed?.resume()
+                    self.keyboardClosed = nil
+                }
+            }
+        }
+    }
 
     /// An Invoicing page loaded, so the cookies are fresh: ask for permission while undecided, register with APNs
     /// until a Geräte-Token arrives, or resend what failed.
@@ -20,6 +41,8 @@ final class Registrar {
             case .none:
                 break
             case .askPermission:
+                // One wait at a time: `state` returns `.askPermission` again only after `permissionFinished`.
+                if keyboardIsClosing { await withCheckedContinuation { keyboardClosed = $0 } }
                 let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
                 if state.permissionFinished(granted: granted) {
                     UIApplication.shared.registerForRemoteNotifications()
