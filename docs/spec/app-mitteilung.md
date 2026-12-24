@@ -1,7 +1,5 @@
 # Journey: Open an App-Mitteilung
 
-Only with App-Mitteilungen in v1 (`README.md`, open question 1).
-
 Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre, then the page the App-Mitteilung names: an invoice (`/invoices/:id`) or the Dashboard (`/`).
 
 Sent from the NAS by Invoicing, each next to the mail it mirrors, which stays (contract item 5 in `README.md`).
