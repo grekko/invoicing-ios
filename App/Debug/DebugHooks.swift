@@ -5,7 +5,7 @@ import InvoicingKit
 // Debug-only (excluded from Release by EXCLUDED_SOURCE_FILE_NAMES "Debug*.swift"). Read from UserDefaults, so
 // `defaults write` survives a launch from a notification, which drops launch arguments.
 extension AppConfig {
-    /// `baseURL http://localhost:<port>`: the stub server instead of invoicing.grekko.de (spec AB-13).
+    /// `baseURL http://127.0.0.1:<port>`: the stub server instead of invoicing.grekko.de (spec AB-13).
     static var debugBase: URL? { UserDefaults.standard.string(forKey: "baseURL").flatMap(URL.init(string:)) }
 }
 
