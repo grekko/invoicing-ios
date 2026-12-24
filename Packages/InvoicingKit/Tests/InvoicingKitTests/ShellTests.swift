@@ -64,6 +64,11 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(api.classify(response(302)) == .needsLogin)
         #expect(api.classify(response(401)) == .needsLogin)
         #expect(api.classify(response(403)) == .needsLogin)
+        // A refusal is "needs login" whatever its content type (AB-11), even a JSON one.
+        let json = ["Content-Type": "application/json"]
+        #expect(api.classify(response(302, headers: json)) == .needsLogin)
+        #expect(api.classify(response(401, headers: json)) == .needsLogin)
+        #expect(api.classify(response(403, headers: json)) == .needsLogin)
         #expect(api.classify(response(204, url: URL(string: "https://other.example/x")!)) == .needsLogin)
         #expect(api.classify(response(422, headers: ["Content-Type": "application/json"])) == .failed(422))
         #expect(api.classify(nil) == .failed(nil))

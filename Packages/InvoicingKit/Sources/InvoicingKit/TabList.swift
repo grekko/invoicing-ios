@@ -20,8 +20,8 @@ public struct NativeTab: Codable, Hashable, Sendable {
 }
 
 /// The Tab list: the tabs of the tab bar, left to right (spec native-tabs.md NT-1, NT-11). Invoicing's hidden web
-/// navigation sends it through the `tabs` bridge component; the app stores it and builds the tab bar from it at the
-/// next launch, from a built-in list until one is stored.
+/// navigation sends it through the `tabs` bridge component; the app stores it and shows it at once (ADR 0004, NT-12);
+/// a built-in list serves until one is stored.
 public struct TabList: Codable, Equatable, Sendable {
     /// One to five tabs with distinct paths, the first the Dashboard (`/`): a sixth would land behind iOS's own "Mehr"
     /// list, where its pages don't show (depot-ios ADR 0007).
@@ -116,7 +116,7 @@ public struct TabStore {
         defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(TabList.self, from: $0) }
     }
 
-    /// Stores `list`; true when it differs from the stored one. The tab bar shows it from the next launch.
+    /// Stores `list`; true when it differs from the stored one. The tab bar shows it at once (ADR 0004, NT-12).
     @discardableResult
     public func save(_ list: TabList) -> Bool {
         guard stored != list, let data = try? JSONEncoder().encode(list) else { return false }

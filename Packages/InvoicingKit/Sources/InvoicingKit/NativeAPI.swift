@@ -40,7 +40,7 @@ public struct NativeAPI: Sendable {
         switch status {
         case 204: return .ok
         case 200..<300: return isJSON ? .ok : .needsLogin
-        case 300..<400, 401, 403: return isJSON ? .failed(status) : .needsLogin
+        case 300..<400, 401, 403: return .needsLogin
         default: return .failed(status)
         }
     }
