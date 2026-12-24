@@ -4,7 +4,7 @@ Part of `docs/spec/README.md`. Specification approved 2026-12-13 by the Main Ope
 
 ## Decisions
 
-1. **Hotwire Native iOS** pinned exactly through SPM (1.3.1, the version the `rails-hotwire-native` Blueprint was checked against).
+1. **Hotwire Native iOS** pinned exactly through SPM (1.3.2; the `rails-hotwire-native` Blueprint was checked against 1.3.1 and read against the 1.3.1 to 1.3.2 diff, which only makes the library's own script message handlers ignore messages from embedded frames).
 2. **Targets:** the app `de.grekko.invoicing-ios` (display name "Rechnungen", the Copy table's `CFBundleDisplayName` row, approved with the Specification 2026-12-13), iPhone and iPad since 2026-12-19 (ADR 0005), iOS 26; one WidgetKit extension `de.grekko.invoicing-ios.RechnungsWidget` (`widget.md`). Both sign with the `keychain-access-groups` entitlement of `widget-access.md`.
 3. **`Packages/InvoicingKit`** holds everything without UIKit, WebKit, WidgetKit or ActivityKit: `LinkPolicy`, `NativeAPI` answer classification, `DeviceRegistration`, `PushTarget` and the held target, `WidgetAPI`, `WidgetSummary` and its formatting, `WidgetAccess.parse` and the Keychain queries. `swift test` runs it on macOS.
 4. **Cookies for native requests** come from `WKWebsiteDataStore.default().httpCookieStore` (G-HAUTH-5).
