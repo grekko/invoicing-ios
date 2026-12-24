@@ -15,6 +15,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         DebugOpen.observe()
         #endif
         FilePreview.cleanUpStaleFiles()
+        // From launch: the keyboard's closing after the Sign in must be seen before the question about notifications.
+        Registrar.shared.watchKeyboard()
         // Set before launch finishes, so the tap that launched the app reaches it (spec AM-3).
         UNUserNotificationCenter.current().delegate = self
         return true
