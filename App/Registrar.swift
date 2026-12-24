@@ -31,6 +31,18 @@ final class Registrar {
         }
     }
 
+    /// Launch, and the scene becoming active, which iOS does when the permission alert closes: an "Allow" tapped after the
+    /// app was reopened ends here, with no page loading after it. Registers with APNs when allowed and no Geräte-Token has
+    /// arrived in this launch; never asks and never sends (`DeviceRegistration.appBecameActive`).
+    func appBecameActive() {
+        Task {
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus.registrationStatus
+            guard state.appBecameActive(authorizationStatus: status) == .registerForAPNs else { return }
+            log.info("Allowed, no APNs token yet: registering")
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
     /// An Invoicing page loaded, so the cookies are fresh: ask for permission while undecided, register with APNs
     /// until a Geräte-Token arrives, or resend what failed.
     func signedInPageLoaded() {

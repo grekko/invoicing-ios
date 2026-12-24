@@ -142,9 +142,57 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
     }
 
-    @Test func deniedNeverAsksAgain() {
+    /// A token that arrives before the sign-in: activation registers until it has arrived, then the token waits for a page.
+    @Test func aTokenBeforeTheSignInWaitsForThePage() {
         var state = DeviceRegistration()
-        do { let r = state.signedInPageLoaded(authorizationStatus: .other); #expect(r == .none) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }  // none arrived yet
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // not signed in: waits for a page
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .none) }
+        do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
+    }
+
+    @Test func activationNeverSendsAToken() {
+        var state = DeviceRegistration()
+        _ = state.signedInPageLoaded(authorizationStatus: .authorized)
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == token) }
+        do { let r = state.sendFinished(token, ok: false); #expect(r == nil) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .none) }  // retry waits for a page
+        do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
+    }
+
+    /// The late Allow after a signed-in page already asked (AB-9): the question was open, the app was reopened, the page
+    /// asked again, and iOS answered that request with `granted: false`. No page loads after the Allow, so activation
+    /// registers, also when the page's question has finished only after it (`finishedBeforeActivation` false).
+    @Test(arguments: [true, false])
+    func aLateAllowAfterASignedInPageAskedRegistersOnActivation(finishedBeforeActivation: Bool) {
+        var state = DeviceRegistration()
+        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }  // a
+        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }  // b
+        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }
+        if finishedBeforeActivation { do { let r = state.permissionFinished(granted: false); #expect(!r) } }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }  // c
+        if !finishedBeforeActivation { do { let r = state.permissionFinished(granted: false); #expect(!r) } }
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == token) }  // d: signed in, so at once
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // in flight
+        do { let r = state.sendFinished(token, ok: true); #expect(r == nil) }
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // acknowledged
+    }
+
+    /// Every status with asking allowed (a signed-in page) and not allowed (launch, activation).
+    @Test func eachStatusWithAskingAllowedAndNot() {
+        for (status, mayAsk, expected) in [
+            (DeviceRegistration.AuthorizationStatus.notDetermined, true, DeviceRegistration.Action.askPermission),
+            (.notDetermined, false, .none),
+            (.authorized, true, .registerForAPNs),
+            (.authorized, false, .registerForAPNs),
+            (.other, true, .none),
+            (.other, false, .none),
+        ] {
+            var state = DeviceRegistration()
+            let r = mayAsk ? state.signedInPageLoaded(authorizationStatus: status) : state.appBecameActive(authorizationStatus: status)
+            #expect(r == expected, "\(status) asking \(mayAsk)")
+        }
     }
 }
 
