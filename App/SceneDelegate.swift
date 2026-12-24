@@ -19,6 +19,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if connectionOptions.shortcutItem?.type == Self.widgetAccessShortcut { AppRouter.shared.showWidgetAccess() }
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) { Registrar.shared.appBecameActive() }
+
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { openLinks(contexts) }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem) async -> Bool {

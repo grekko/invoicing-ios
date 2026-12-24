@@ -146,6 +146,57 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         var state = DeviceRegistration()
         do { let r = state.signedInPageLoaded(authorizationStatus: .other); #expect(r == .none) }
     }
+
+    /// AB-9: launch and activation read the status like a page does, but never ask, never send and never count as signed in.
+    @Test func launchAndActivationNeverAsk() {
+        var state = DeviceRegistration()
+        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }
+        do { let r = state.appBecameActive(authorizationStatus: .other); #expect(r == .none) }
+        // Not asking left the question for a signed-in page.
+        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }
+    }
+
+    /// The reopen then Allow case: the app ended while the question was open, so no page loads after the Allow.
+    @Test func activationAfterALateAllowRegistersUntilATokenArrives() {
+        var state = DeviceRegistration()
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }  // none arrived yet
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // not signed in: waits for a page
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .none) }
+        do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
+    }
+
+    @Test func activationNeverSendsAToken() {
+        var state = DeviceRegistration()
+        _ = state.signedInPageLoaded(authorizationStatus: .authorized)
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == token) }
+        do { let r = state.sendFinished(token, ok: false); #expect(r == nil) }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .none) }  // retry waits for a page
+        do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
+    }
+
+    @Test func activationWhileTheQuestionIsOpenDoesNothing() {
+        var state = DeviceRegistration()
+        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }
+        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }
+    }
+
+    /// Every status with asking allowed (a signed-in page) and not allowed (launch, activation).
+    @Test func eachStatusWithAskingAllowedAndNot() {
+        for (status, mayAsk, expected) in [
+            (DeviceRegistration.AuthorizationStatus.notDetermined, true, DeviceRegistration.Action.askPermission),
+            (.notDetermined, false, .none),
+            (.authorized, true, .registerForAPNs),
+            (.authorized, false, .registerForAPNs),
+            (.other, true, .none),
+            (.other, false, .none),
+        ] {
+            var state = DeviceRegistration()
+            let r = mayAsk ? state.signedInPageLoaded(authorizationStatus: status) : state.appBecameActive(authorizationStatus: status)
+            #expect(r == expected, "\(status) asking \(mayAsk)")
+        }
+    }
 }
 
 @Suite struct PushTargetTests {
