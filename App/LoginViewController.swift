@@ -81,6 +81,7 @@ private final class RenderedHandler: NSObject, WKScriptMessageHandler {
     init(_ rendered: @escaping (String) -> Void) { self.rendered = rendered }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
         if let href = message.body as? String { rendered(href) }
     }
 }
