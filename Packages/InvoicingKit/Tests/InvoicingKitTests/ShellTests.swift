@@ -142,23 +142,8 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
     }
 
-    @Test func deniedNeverAsksAgain() {
-        var state = DeviceRegistration()
-        do { let r = state.signedInPageLoaded(authorizationStatus: .other); #expect(r == .none) }
-    }
-
-    /// AB-9: launch and activation read the status like a page does, but never ask, never send and never count as signed in.
-    @Test func launchAndActivationNeverAsk() {
-        var state = DeviceRegistration()
-        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }
-        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }
-        do { let r = state.appBecameActive(authorizationStatus: .other); #expect(r == .none) }
-        // Not asking left the question for a signed-in page.
-        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }
-    }
-
-    /// The reopen then Allow case: the app ended while the question was open, so no page loads after the Allow.
-    @Test func activationAfterALateAllowRegistersUntilATokenArrives() {
+    /// A token that arrives before the sign-in: activation registers until it has arrived, then the token waits for a page.
+    @Test func aTokenBeforeTheSignInWaitsForThePage() {
         var state = DeviceRegistration()
         do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }
         do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }  // none arrived yet
@@ -176,10 +161,22 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         do { let r = state.signedInPageLoaded(authorizationStatus: .authorized); #expect(r == .send(token)) }
     }
 
-    @Test func activationWhileTheQuestionIsOpenDoesNothing() {
+    /// The late Allow after a signed-in page already asked (AB-9): the question was open, the app was reopened, the page
+    /// asked again, and iOS answered that request with `granted: false`. No page loads after the Allow, so activation
+    /// registers, also when the page's question has finished only after it (`finishedBeforeActivation` false).
+    @Test(arguments: [true, false])
+    func aLateAllowAfterASignedInPageAskedRegistersOnActivation(finishedBeforeActivation: Bool) {
         var state = DeviceRegistration()
-        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }
+        do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }  // a
+        do { let r = state.signedInPageLoaded(authorizationStatus: .notDetermined); #expect(r == .askPermission) }  // b
         do { let r = state.appBecameActive(authorizationStatus: .notDetermined); #expect(r == .none) }
+        if finishedBeforeActivation { do { let r = state.permissionFinished(granted: false); #expect(!r) } }
+        do { let r = state.appBecameActive(authorizationStatus: .authorized); #expect(r == .registerForAPNs) }  // c
+        if !finishedBeforeActivation { do { let r = state.permissionFinished(granted: false); #expect(!r) } }
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == token) }  // d: signed in, so at once
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // in flight
+        do { let r = state.sendFinished(token, ok: true); #expect(r == nil) }
+        do { let r = state.didReceiveAPNsToken(token); #expect(r == nil) }  // acknowledged
     }
 
     /// Every status with asking allowed (a signed-in page) and not allowed (launch, activation).
