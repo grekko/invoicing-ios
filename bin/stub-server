@@ -2,9 +2,9 @@
 """A local stand-in for invoicing.grekko.de, its own sign-in page (Rails 8 authentication), for Debug builds.
 
     bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
-    xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>
+    xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://127.0.0.1:<port>
 
-- http://localhost:<port> plays Invoicing with Turbo Drive and its web nav: Dashboard `/`, Kunden `/customers`,
+- http://127.0.0.1:<port> plays Invoicing with Turbo Drive and its web nav: Dashboard `/`, Kunden `/customers`,
   Rechnungen `/invoices`, an invoice `/invoices/<id>` ("PDF öffnen" and "Zeiterfassung" with target=_blank; invoice 9
   has no PDF and redirects back with Invoicing's flash), its edit form `/invoices/<id>/edit` (saves with a redirect and
   a flash, after SUBMIT_DELAY seconds, default 1), Einstellungen `/settings`, a mite link to another host, a "Kaputt"
@@ -281,5 +281,5 @@ class Server(ThreadingHTTPServer):
 
 server = Server(("127.0.0.1", PORT), Handler)
 PORT = server.server_address[1]
-print(f"Stub Invoicing on http://localhost:{PORT} (sign-in {USER}/{PASSWORD}), Turbo: {TURBO}", flush=True)
+print(f"Stub Invoicing on http://127.0.0.1:{PORT} (sign-in {USER}/{PASSWORD}), Turbo: {TURBO}", flush=True)
 server.serve_forever()

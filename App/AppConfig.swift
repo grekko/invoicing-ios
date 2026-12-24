@@ -2,7 +2,7 @@ import InvoicingKit
 import Foundation
 
 /// Where the app points. Release builds always use invoicing.grekko.de; Debug builds can be pointed at the local stub
-/// (`bin/stub-server`) with `xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://localhost:<port>`.
+/// (`bin/stub-server`) with `xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://127.0.0.1:<port>`.
 enum AppConfig {
     static let base: URL = debugBase ?? URL(string: "https://invoicing.grekko.de")!
     static let api = NativeAPI(base: base)
