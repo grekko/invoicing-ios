@@ -80,6 +80,10 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
             == .page(URL(string: "https://invoicing.grekko.de/invoices/42")!))
         #expect(api.classifyDownload(response(302, headers: ["Location": "https://other.example/login"]))
             == .needsLogin)
+        // An expired session: Invoicing redirects to its own sign-in page; the reload meets it, not the download.
+        #expect(api.classifyDownload(response(302, headers: ["Location": "/session/new"])) == .needsLogin)
+        #expect(api.classifyDownload(response(302, headers: ["Location": "https://invoicing.grekko.de/session/new"])) == .needsLogin)
+        #expect(api.classifyDownload(response(403)) == .needsLogin)
         #expect(api.classifyDownload(response(200, headers: ["Content-Type": "text/html"])) == .needsLogin)
         #expect(api.classifyDownload(response(401)) == .needsLogin)
         #expect(api.classifyDownload(response(500)) == .failed(500))
