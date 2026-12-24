@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A local stand-in for invoicing.grekko.de, its own sign-in page (Rails 8 authentication), for Debug builds.
 
-    bin/stub-server [port]          # no port (or 0): a free one, printed on the first line
+    bin/stub-server [port]          # no port (or 0): a free one, printed on the first line; --help prints this
     xcrun simctl spawn <udid> defaults write de.grekko.invoicing-ios baseURL http://127.0.0.1:<port>
 
 - http://127.0.0.1:<port> plays Invoicing with Turbo Drive and its web nav: Dashboard `/`, Kunden `/customers`,
@@ -25,25 +25,22 @@
 - GET /api/v1/widget plays the widget endpoint outside the login: `Authorization: Bearer stub` (or STUB_WIDGET_KEY)
   serves STUB_WIDGET_PAYLOAD (a path, default docs/spec/payloads/widget.json; widget-stress.json has six-figure amounts and 1 draft), else a bare 401. With
   STUB_WIDGET_REDIRECT=1 it answers a 302 to /session/new whatever the headers (an unexpected 3xx).
-- GET /__session_logout drops every session.
+- GET /__session_logout drops every session. Sign-ins outlive a restart (the base keeps them in tmp/stub-tokens).
 
 Every request is logged, each new User-Agent once, /native/* with its body, /api/* with which auth headers came (never their values).
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides). Standard library only.
 """
-import glob, json, os, secrets, socketserver, sys, threading, time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json, os, secrets, sys, threading, time
+sys.dont_write_bytecode = True  # before the import: no bin/__pycache__
+import stub_base
+from stub_base import ROOT, TURBO, make_pdf, sessions
 from urllib.parse import parse_qs, urlparse
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # 0: the OS picks a free port; set below once bound
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 0  # set once bound
 USER, PASSWORD = os.environ.get("STUB_USER", "invoicing@example.de"), os.environ.get("STUB_PASSWORD", "stub")
 WIDGET_KEY = os.environ.get("STUB_WIDGET_KEY", "stub")
 WIDGET_PAYLOAD = os.environ.get("STUB_WIDGET_PAYLOAD", os.path.join(ROOT, "docs/spec/payloads/widget.json"))
 WIDGET_REDIRECT = os.environ.get("STUB_WIDGET_REDIRECT") == "1"
-TURBO = os.environ.get("TURBO_JS") or next(iter(
-    sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
-    + sorted(glob.glob(os.path.expanduser(
-        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 def tabs():
     path = os.environ.get("STUB_TABS_FILE")
     if path and os.path.exists(path):
@@ -70,7 +67,7 @@ BRIDGE = """<script>(() => {
   document.addEventListener("turbo:load", send)
   document.dispatchEvent(new Event("web-bridge:ready"))
 })()</script>"""
-sessions, flash, agents = set(), [], set()
+flash, agents = [], set()
 return_to = ["/"]  # Rails: session[:return_to_after_authenticating]
 request = threading.local()  # the request being answered on this thread: `page` reads its user agent
 kaputt = [0]
@@ -78,21 +75,6 @@ INVOICES = {42: ("RE-202611-01", "Beispiel Software GmbH & Co. KG", "2.000,00 �
             45: ("RE-202611-03", "Acme GmbH", "1.100,00 €", "überfällig seit 9 Tagen"),
             51: ("RE-202612-01", "Muster AG", "5.000,00 €", "offen"),
             9: ("RE-202401-01", "Importiert GmbH", "300,00 €", "bezahlt")}
-def make_pdf(text):
-    """A one-page PDF with a correct xref table: Quick Look shows a blank page without one."""
-    stream = f"BT /F1 18 Tf 20 70 Td ({text}) Tj ET".encode()
-    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
-            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
-            b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
-    out, offsets = b"%PDF-1.4\n", []
-    for i, obj in enumerate(objs, 1):
-        offsets.append(len(out))
-        out += b"%d 0 obj%sendobj\n" % (i, obj)
-    xref = len(out)
-    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
-    return out + b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
-
-
 PDF = make_pdf("Rechnung Stub")
 
 
@@ -111,27 +93,9 @@ def page(title, body):
 <body style="font-family:-apple-system;margin:0;padding:0 16px 16px">{nav}<main>{notices}{body}</main></body></html>"""
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args):
-        sys.stdout.write(f"{time.strftime('%H:%M:%S')} {self.headers.get('Host')} {fmt % args}\n")
-        sys.stdout.flush()
-
-    def send(self, status, body=b"", type="text/html; charset=utf-8", headers=()):
-        self.send_response(status)
-        for k, v in headers:
-            self.send_header(k, v)
-        if body:
-            self.send_header("Content-Type", type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def redirect(self, location, headers=(), status=302):
-        self.send(status, headers=[("Location", location), *headers])
-
-    @property
-    def cookies(self):
-        return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
+class Handler(stub_base.Handler):
+    def redirect(self, location, headers=(), status=302):  # Invoicing answers 302 also after a POST; the base's default is 303 there
+        super().redirect(location, headers, status)
 
     def guard(self):
         """The headers to send when through, else None: the answer was sent already."""
@@ -273,13 +237,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
-class Server(ThreadingHTTPServer):
-    def server_bind(self):  # HTTPServer's looks the name up with socket.getfqdn, which took 35 s on a Mac (G-SRV-6)
-        socketserver.TCPServer.server_bind(self)
-        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+def serve(port):
+    global PORT
+    server = stub_base.serve(port, Handler)
+    PORT = server.server_address[1]
+    return server
 
 
-server = Server(("127.0.0.1", PORT), Handler)
-PORT = server.server_address[1]
-print(f"Stub Invoicing on http://127.0.0.1:{PORT} (sign-in {USER}/{PASSWORD}), Turbo: {TURBO}", flush=True)
-server.serve_forever()
+if __name__ == "__main__":
+    stub_base.main(__doc__, serve, lambda: f"Stub Invoicing on http://127.0.0.1:{PORT} (sign-in {USER}/{PASSWORD}), Turbo: {TURBO}")
