@@ -64,6 +64,11 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
         #expect(api.classify(response(302)) == .needsLogin)
         #expect(api.classify(response(401)) == .needsLogin)
         #expect(api.classify(response(403)) == .needsLogin)
+        // A refusal is "needs login" whatever its content type (AB-11), even a JSON one.
+        let json = ["Content-Type": "application/json"]
+        #expect(api.classify(response(302, headers: json)) == .needsLogin)
+        #expect(api.classify(response(401, headers: json)) == .needsLogin)
+        #expect(api.classify(response(403, headers: json)) == .needsLogin)
         #expect(api.classify(response(204, url: URL(string: "https://other.example/x")!)) == .needsLogin)
         #expect(api.classify(response(422, headers: ["Content-Type": "application/json"])) == .failed(422))
         #expect(api.classify(nil) == .failed(nil))
@@ -75,6 +80,10 @@ func response(_ status: Int, url: URL = base, headers: [String: String] = [:]) -
             == .page(URL(string: "https://invoicing.grekko.de/invoices/42")!))
         #expect(api.classifyDownload(response(302, headers: ["Location": "https://other.example/login"]))
             == .needsLogin)
+        // An expired session: Invoicing redirects to its own sign-in page; the reload meets it, not the download.
+        #expect(api.classifyDownload(response(302, headers: ["Location": "/session/new"])) == .needsLogin)
+        #expect(api.classifyDownload(response(302, headers: ["Location": "https://invoicing.grekko.de/session/new"])) == .needsLogin)
+        #expect(api.classifyDownload(response(403)) == .needsLogin)
         #expect(api.classifyDownload(response(200, headers: ["Content-Type": "text/html"])) == .needsLogin)
         #expect(api.classifyDownload(response(401)) == .needsLogin)
         #expect(api.classifyDownload(response(500)) == .failed(500))

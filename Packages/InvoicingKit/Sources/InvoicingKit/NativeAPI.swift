@@ -40,14 +40,16 @@ public struct NativeAPI: Sendable {
         switch status {
         case 204: return .ok
         case 200..<300: return isJSON ? .ok : .needsLogin
-        case 300..<400, 401, 403: return isJSON ? .failed(status) : .needsLogin
+        case 300..<400, 401, 403: return .needsLogin
         default: return .failed(status)
         }
     }
 
     /// A file counts only as a 200 from Invoicing that isn't HTML. A redirect is Invoicing's own "Kein PDF hinterlegt."
-    /// when it points back into Invoicing (DF-2), else the sign-in (redirects are not followed). Another host, 401, 403 or
-    /// an HTML page mean a login step is missing (DF-3).
+    /// when it points to another page of Invoicing (DF-2). A redirect to the sign-in page (`/session/new`, an expired
+    /// session, which also points into Invoicing) or to another site, another host, 401, 403 or a 200 HTML page mean a
+    /// login step is missing (DF-3): the app reloads the page, which meets the sign-in page itself, so Invoicing
+    /// remembers the page and not the file to return to.
     public func classifyDownload(_ response: HTTPURLResponse?) -> Download {
         guard let response else { return .failed(nil) }
         if response.url?.host() != base.host() { return .needsLogin }
@@ -57,7 +59,8 @@ public struct NativeAPI: Sendable {
         case 300..<400:
             if let location = response.value(forHTTPHeaderField: "Location"),
                let target = URL(string: location, relativeTo: base)?.absoluteURL,
-               LinkPolicy.destination(of: target, base: base) == .app {
+               LinkPolicy.destination(of: target, base: base) == .app,
+               !Anmeldung.isSignInPage(target, base: base) {
                 return .page(target)
             }
             return .needsLogin
