@@ -13,8 +13,8 @@ The first build of `rails-companion-ios/reference/native-api.md`, "The widget pa
 
 ## The Main Operator's steps (native-api.md, "Putting the token on the iPhone")
 
-0. Once, if `security find-generic-password -s invoicing-widget-api-token -w` says "could not be found" (it did on 2026-12-14): copy Invoicing's existing `widget_api.token` into the Mac Keychain without showing it, in Terminal.app: `cd ~/scm/grekko.invoicing`, then `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | pbcopy`, then `security add-generic-password -U -s invoicing-widget-api-token -a $USER -w` (paste at both prompts), then `pbcopy </dev/null`. Check: `security find-generic-password -s invoicing-widget-api-token -w | tr -d '\n' | wc -c` prints a length above 0.
-1. In Terminal.app, the bearer token (one line) on the clipboard: `security find-generic-password -s invoicing-widget-api-token -w | pbcopy`.
+0. Once, if `~/.claude/skills/access/login read invoicing-widget-api-token >/dev/null` fails: copy Invoicing's existing `widget_api.token` into the shared login folder without showing it. In Terminal.app, from `~/scm/grekko.invoicing`: `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | ~/.claude/skills/access/login store invoicing-widget-api-token`. This works once `~/.claude/skills/access/login --help` lists `store` and the Mac is signed in to the shared login folder (on 2026-12-28 the command had only `read`). Check: `~/.claude/skills/access/login read invoicing-widget-api-token | tr -d '\n' | wc -c` prints a length above 0.
+1. In Terminal.app, the bearer token (one line) on the clipboard: `~/.claude/skills/access/login read invoicing-widget-api-token | pbcopy`.
 2. On the iPhone: Widget-Zugang › the paste button.
 3. Back on the Mac: `pbcopy </dev/null`.
 
