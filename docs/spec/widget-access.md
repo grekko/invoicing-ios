@@ -13,7 +13,7 @@ The first build of `rails-companion-ios/reference/native-api.md`, "The widget pa
 
 ## The Main Operator's steps (native-api.md, "Putting the token on the iPhone")
 
-0. Once, if `~/.claude/skills/access/login read invoicing-widget-api-token >/dev/null` fails: copy Invoicing's existing `widget_api.token` into the shared login folder without showing it. In Terminal.app, from `~/scm/grekko.invoicing`: `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | ~/.claude/skills/access/login store invoicing-widget-api-token`. This works once `~/.claude/skills/access/login --help` lists `store` and the Mac is signed in to the shared login folder (on 2026-12-28 the command had only `read`). Check: `~/.claude/skills/access/login read invoicing-widget-api-token | tr -d '\n' | wc -c` prints a length above 0.
+0. Once, if `~/.claude/skills/access/login read invoicing-widget-api-token >/dev/null` fails: copy Invoicing's existing `widget_api.token` into the shared login folder without showing it. In Terminal.app, from `~/scm/grekko.invoicing`: `bin/rails runner 'print Rails.application.credentials.dig(:widget_api, :token)' | ~/.claude/skills/access/login store invoicing-widget-api-token`. `store` reads the value from stdin (one newline at its end is dropped) and needs a Mac signed in to the shared login folder. Check: `~/.claude/skills/access/login read invoicing-widget-api-token | tr -d '\n' | wc -c` prints a length above 0.
 1. In Terminal.app, the bearer token (one line) on the clipboard: `~/.claude/skills/access/login read invoicing-widget-api-token | pbcopy`.
 2. On the iPhone: Widget-Zugang › the paste button.
 3. Back on the Mac: `pbcopy </dev/null`.

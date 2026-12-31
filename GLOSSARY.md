@@ -11,7 +11,7 @@ The Rechnungen-App's one-time login: the Invoicing app's own sign-in page (`/ses
 _Avoid_: Login (alone), Sign-in
 
 **Rechnungs-Widget**:
-The Rechnungen-App's widget: open, overdue and paid-this-year figures from Invoicing's `/api/v1/widget`, on the Home Screen (small, medium) and the Lock Screen. Not the Scriptable widget, which reads the same endpoint.
+The Rechnungen-App's widget: open, overdue and paid-this-year figures from Invoicing's `/api/v1/widget`, on the Home Screen (small, medium) and the Lock Screen.
 Code: `RechnungsWidget/`, `WidgetAPI` and `WidgetSummary` in `InvoicingKit`
 _Avoid_: Scriptable widget, Dashboard
 
