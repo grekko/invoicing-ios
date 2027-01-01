@@ -2,11 +2,11 @@
 
 Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre, then the page the App-Mitteilung names: an invoice (`/invoices/:id`) or the Dashboard (`/`).
 
-Sent from the NAS by Invoicing, each next to the mail it mirrors, which stays (contract item 5 in `README.md`).
+Sent from the NAS by Invoicing. Since 2027-01-01 the only App-Mitteilung is the reminder digest, with no mail next to it (contract item 5 in `README.md`).
 
 ## Payloads (examples; the text is Invoicing's)
 
-Overdue invoice, from `OverdueInvoiceMailer#overdue` (Invoicing ADR-018), on the day after the due date, only when the invoice is still overdue: `payloads/overdue.apns`.
+Overdue invoice: an example of a push that opens an invoice (AM-1), `payloads/overdue.apns`. Invoicing doesn't send it today; `OverdueInvoiceMailer` sends nothing.
 
 ```json
 {
@@ -20,7 +20,7 @@ Overdue invoice, from `OverdueInvoiceMailer#overdue` (Invoicing ADR-018), on the
 }
 ```
 
-Daily reminder digest, from `ReminderSweepJob` at 08:00, only when it sends its mail: `payloads/digest.apns`.
+Reminder digest, from `ReminderSweepJob` (checks daily at 08:00; Invoicing's ADR-018 says when it sends), no mail next to it: `payloads/digest.apns`.
 
 ```json
 {

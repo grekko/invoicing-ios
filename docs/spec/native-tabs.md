@@ -27,7 +27,7 @@ Widget-Zugang is not a tab and not a web page: it stays a sheet over whatever is
 - **NT-4** Given they switch to another tab and back, then each tab shows the page it showed, with its scroll position and any typed form value (the web view stays alive).
 - **NT-5** Given a page that is no tab's root pushed in a tab, then the native bar shows the page's title and the back button; the tab's own title shows only on a root (the page's `<title>`, as before).
 - **NT-6** Given an entry point from outside the app, then it opens in the tab its path belongs to (`TabList.tab(for:)` in `InvoicingKit`, by the tab bar's own list: the tab with the longest root at or above the path, so `/customers` and below in Kunden, `/invoices` and below in Rechnungen, `/settings` in Einstellungen, every other path in the home tab, the Dashboard). The tab is selected, started at its root if it never loaded, and the page is pushed over that (a tab's root path is NT-3 instead). Entry points are:
-  - an App-Mitteilung tap (`app-mitteilung.md`, AM-1): the overdue notice's `/invoices/45` is pushed over the Rechnungen list; the digest's `/` shows the Dashboard;
+  - an App-Mitteilung tap (`app-mitteilung.md`, AM-1): the digest's `/` shows the Dashboard; a push with `/invoices/45` (the `overdue.apns` example, which Invoicing doesn't send today) is pushed over the Rechnungen list;
   - the page the Anmeldung returns to (`landed`, or a target still held);
   - a file answer's page (`files.md`, DF-2: "Kein PDF hinterlegt."): not an entry point but a redirect, so it is pushed in the tab on screen.
 - **NT-7** Given the sign-in page, then it replaces the whole tab bar once, never per tab (NT-15), and a fresh tab bar opens afterwards; the connection error screen works per tab (`error.retry`) without affecting other tabs.
@@ -40,7 +40,7 @@ Widget-Zugang is not a tab and not a web page: it stays a sheet over whatever is
   4. In Rechnungen open an invoice, tap "← Alle Rechnungen": the list shows "Jahr: 2026" and no invoice page behind it (NT-3).
   5. Open an invoice, tap the Rechnungen tab again: back at the list (NT-2). Tap it again: it scrolls to the top.
   6. From the Dashboard tap "Alle 2026": the Rechnungen tab is selected at the 2026 list (NT-3).
-  7. push `overdue.apns` as `docs/simulator-checks.md` step 8 says (it taps the banner): invoice 45 is pushed in Rechnungen (NT-6).
+  7. push `overdue.apns` (an example; Invoicing sends no such push today) as `docs/simulator-checks.md` step 8 says (it taps the banner): invoice 45 is pushed in Rechnungen (NT-6).
   8. `invoicing-ios://widget-access` opens Widget-Zugang over the selected tab (WA-1).
   9. Switch the simulator to dark mode (NT-9).
   10. Start the stub with `STUB_TABS_FILE=<file>`. With the app on an invoice pushed in Rechnungen, write the five-tab example from the stub's docstring (Dashboard renamed "Übersicht", a fifth "Berichte") into the file and pull to refresh: the tab bar shows the five at once, the invoice is still in Rechnungen, and Berichte opens `/reports`; the log says `tabs: new Tab list stored` and `tabs: preloading /reports`. Write a list without Rechnungen while it is selected: Übersicht is selected (NT-12).
