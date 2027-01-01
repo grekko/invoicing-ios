@@ -20,7 +20,7 @@ The native screen that puts the Rechnungs-Widget's bearer token from the clipboa
 _Avoid_: settings, token screen
 
 **App-Mitteilung**:
-A notification Invoicing sends to the Rechnungen-App from the NAS: today only the reminder digest (a tap opens the Dashboard), with no mail next to it. The app also opens any other page an App-Mitteilung names.
+A notification Invoicing sends to the Rechnungen-App from the NAS: today only the reminder digest (a tap opens the Dashboard), with no mail next to it.
 _Avoid_: Push (alone)
 
 **Geräte-Token**:

@@ -6,7 +6,7 @@ Sent from the NAS by Invoicing. Since 2027-01-01 the only App-Mitteilung is the 
 
 ## Payloads (examples; the text is Invoicing's)
 
-Overdue invoice: an example of a push that opens an invoice (AM-1), `payloads/overdue.apns`. Invoicing doesn't send it today; `OverdueInvoiceMailer` sends nothing.
+Overdue invoice: an example of a push that opens an invoice (AM-1), `payloads/overdue.apns`. Invoicing doesn't send it today.
 
 ```json
 {
